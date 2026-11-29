@@ -11052,6 +11052,11 @@ nk_draw_list_add_image(struct nk_draw_list *list, struct nk_image texture,
     if (!list) return;
     /* push new command with given texture */
     nk_draw_list_push_image(list, texture.handle);
+    /* Aspect-aware modes divide by the image and target sizes, so fall back
+       to stretching when any of them are unknown or empty. */
+    if (rect.w <= 0 || rect.h <= 0 || texture.w == 0 || texture.h == 0 ||
+        (nk_image_is_subimage(&texture) && (texture.region[2] == 0 || texture.region[3] == 0)))
+        texture.type = NK_IMAGE_STRETCH;
     if (nk_image_is_subimage(&texture)) {
         struct nk_vec2 px[2];
         struct nk_vec2 uv[2];
@@ -11064,7 +11069,6 @@ nk_draw_list_add_image(struct nk_draw_list *list, struct nk_image texture,
         px[1].y = rect.y + rect.h;
         /* Stretch is the default behaviour
         switch only modifies coords for FILL, FIT, CENTER
-        Note: TILE is not implemented
         */
         switch(texture.type) {
             case NK_IMAGE_FILL:
@@ -11113,6 +11117,14 @@ nk_draw_list_add_image(struct nk_draw_list *list, struct nk_image texture,
                     rect.w = NK_CLAMP(0, rect.w, texture.region[2]);
                     rect.h = NK_CLAMP(0, rect.h, texture.region[3]);
                 }
+                break;
+            case NK_IMAGE_TILE:
+                /* A subimage only modifies UVs, so tiling would sample the
+                   rest of the texture instead of repeating the region. */
+                NK_ASSERT(0 && "NK_IMAGE_TILE is not supported for subimages");
+                break;
+            case NK_IMAGE_STRETCH:
+            default:
                 break;
         }
         /* Calculate uv for subimage and apply additional masking if x and
