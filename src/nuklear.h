@@ -1389,7 +1389,7 @@ enum nk_panel_flags {
     NK_WINDOW_BACKGROUND        = NK_FLAG(8),
     NK_WINDOW_SCALE_LEFT        = NK_FLAG(9),
     NK_WINDOW_NO_INPUT          = NK_FLAG(10),
-    NK_WINDOW_NO_HORIZONTAL_SCROLLBAR = NK_FLAG(17) /* after the private nk_window_flags */
+    NK_WINDOW_NO_HORIZONTAL_SCROLLBAR = NK_FLAG(17) /**< Removes the horizontal scrollbar. Uses the flag after NK_WINDOW_REMOVE_ROM. */
 };
 
 /**
