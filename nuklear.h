@@ -5216,6 +5216,15 @@ struct nk_style_link {
     float disabled_factor;
 };
 
+/* FIXME: For most of those nk_style_* structs, the text_background was either:
+ * missing, ignored, inherited from an outer widget, or hardcoded to zero...
+ * These never worked in practice and Nuklear does not read them at the moment.
+ * In order to fix this, grep for '[.>]background *=' and figure out how to
+ * unify text background handling while also honouring color_factor_background.
+ * For full context, see: https://github.com/Immediate-Mode-UI/Nuklear/pull/1006
+ * (note that text background was a dead code in the past, so this may not be
+ *  as straightforward to fix as you may think, as it could reveal bugs) */
+
 struct nk_style_button {
     /* background */
     struct nk_style_item normal;
@@ -20458,7 +20467,7 @@ nk_panel_begin(struct nk_context *ctx, const char *title, enum nk_panel_type pan
 
         switch(background->type) {
             case NK_STYLE_ITEM_IMAGE:
-                text.background = nk_rgba(0,0,0,0);
+                text.background = nk_rgba(0, 0, 0, 0);
                 nk_draw_image(&win->buffer, header, &background->data.image, nk_white);
                 break;
             case NK_STYLE_ITEM_NINE_SLICE:
@@ -20466,7 +20475,7 @@ nk_panel_begin(struct nk_context *ctx, const char *title, enum nk_panel_type pan
                 nk_draw_nine_slice(&win->buffer, header, &background->data.slice, nk_white);
                 break;
             case NK_STYLE_ITEM_COLOR:
-                text.background = background->data.color;
+                text.background = nk_rgba(0, 0, 0, 0);
                 nk_fill_rect(out, header, 0, background->data.color);
                 break;
         }
@@ -23344,21 +23353,21 @@ nk_tree_state_base(struct nk_context *ctx, enum nk_tree_type type,
 
         switch(background->type) {
             case NK_STYLE_ITEM_IMAGE:
-                text.background = nk_rgba(0,0,0,0);
+                text.background = nk_rgba(0, 0, 0, 0);
                 nk_draw_image(out, header, &background->data.image, nk_rgb_factor(nk_white, style->tab.color_factor));
                 break;
             case NK_STYLE_ITEM_NINE_SLICE:
-                text.background = nk_rgba(0,0,0,0);
+                text.background = nk_rgba(0, 0, 0, 0);
                 nk_draw_nine_slice(out, header, &background->data.slice, nk_rgb_factor(nk_white, style->tab.color_factor));
                 break;
             case NK_STYLE_ITEM_COLOR:
-                text.background = background->data.color;
+                text.background = nk_rgba(0, 0, 0, 0);
                 nk_fill_rect(out, header, 0, nk_rgb_factor(style->tab.border_color, style->tab.color_factor));
                 nk_fill_rect(out, nk_shrink_rect(header, style->tab.border),
                     style->tab.rounding, nk_rgb_factor(background->data.color, style->tab.color_factor));
                 break;
         }
-    } else text.background = style->window.background;
+    } else text.background = nk_rgba(0, 0, 0, 0);
 
     /* update node state */
     in = (!(layout->flags & NK_WINDOW_ROM)) ? &ctx->input: 0;
@@ -24456,7 +24465,7 @@ nk_text_colored(struct nk_context *ctx, const char *str, int len,
 
     text.padding.x = item_padding.x;
     text.padding.y = item_padding.y;
-    text.background = style->window.background;
+    text.background = nk_rgba(0, 0, 0, 0);
     text.text = nk_rgb_factor(color, style->text.color_factor);
     nk_widget_text(&win->buffer, bounds, str, len, &text, alignment, style->font);
 }
@@ -24483,7 +24492,7 @@ nk_text_wrap_colored(struct nk_context *ctx, const char *str,
 
     text.padding.x = item_padding.x;
     text.padding.y = item_padding.y;
-    text.background = style->window.background;
+    text.background = nk_rgba(0, 0, 0, 0);
     text.text = nk_rgb_factor(color, style->text.color_factor);
     nk_widget_text_wrap(&win->buffer, bounds, str, len, &text, style->font);
 }
@@ -25171,7 +25180,7 @@ nk_draw_symbol(struct nk_command_buffer *out, enum nk_symbol_type type,
             (type == NK_SYMBOL_PLUS) ? "+": "-";
         struct nk_text text;
         text.padding = nk_vec2(0,0);
-        text.background = background;
+        text.background = nk_rgba(0, 0, 0, 0);
         text.text = foreground;
         nk_widget_text(out, content, character, 1, &text, NK_TEXT_CENTERED, font);
     } break;
@@ -25363,8 +25372,8 @@ nk_draw_button_text(struct nk_command_buffer *out,
 
     /* select correct colors/images */
     if (background->type == NK_STYLE_ITEM_COLOR)
-        text.background = background->data.color;
-    else text.background = style->text_background;
+        text.background = nk_rgba(0, 0, 0, 0);
+    else text.background = nk_rgba(0, 0, 0, 0);
     if (state & NK_WIDGET_STATE_HOVER)
         text.text = style->text_hover;
     else if (state & NK_WIDGET_STATE_ACTIVED)
@@ -25495,8 +25504,8 @@ nk_draw_button_text_symbol(struct nk_command_buffer *out,
     /* select correct background colors/images */
     background = nk_draw_button(out, bounds, state, style);
     if (background->type == NK_STYLE_ITEM_COLOR)
-        text.background = background->data.color;
-    else text.background = style->text_background;
+        text.background = nk_rgba(0, 0, 0, 0);
+    else text.background = nk_rgba(0, 0, 0, 0);
 
     /* select correct text colors */
     if (state & NK_WIDGET_STATE_HOVER) {
@@ -25561,8 +25570,8 @@ nk_draw_button_text_image(struct nk_command_buffer *out,
 
     /* select correct colors */
     if (background->type == NK_STYLE_ITEM_COLOR)
-        text.background = background->data.color;
-    else text.background = style->text_background;
+        text.background = nk_rgba(0, 0, 0, 0);
+    else text.background = nk_rgba(0, 0, 0, 0);
     if (state & NK_WIDGET_STATE_HOVER)
         text.text = style->text_hover;
     else if (state & NK_WIDGET_STATE_ACTIVED)
@@ -25944,7 +25953,7 @@ nk_draw_checkbox(struct nk_command_buffer *out,
     text.text = nk_rgb_factor(text.text, style->color_factor);
     text.padding.x = 0;
     text.padding.y = 0;
-    text.background = style->text_background;
+    text.background = nk_rgba(0, 0, 0, 0);
     nk_widget_text(out, *label, string, len, &text, text_alignment, font);
 
     /* draw background and cursor */
@@ -25987,7 +25996,7 @@ nk_draw_option(struct nk_command_buffer *out,
     text.text = nk_rgb_factor(text.text, style->color_factor);
     text.padding.x = 0;
     text.padding.y = 0;
-    text.background = style->text_background;
+    text.background = nk_rgba(0, 0, 0, 0);
     nk_widget_text(out, *label, string, len, &text, text_alignment, font);
 
     /* draw background and cursor */
@@ -26389,7 +26398,7 @@ nk_draw_selectable(struct nk_command_buffer *out,
             nk_draw_nine_slice(out, *bounds, &background->data.slice, nk_rgb_factor(nk_white, style->color_factor));
             break;
         case NK_STYLE_ITEM_COLOR:
-            text.background = background->data.color;
+            text.background = nk_rgba(0, 0, 0, 0);
             nk_fill_rect(out, *bounds, style->rounding, background->data.color);
             break;
     }
@@ -28776,7 +28785,7 @@ nk_edit_draw_text(struct nk_command_buffer *out,
 
     struct nk_text txt;
     txt.padding = nk_vec2(0,0);
-    txt.background = background;
+    txt.background = nk_rgba(0, 0, 0, 0);
     txt.text = foreground;
 
     foreground = nk_rgb_factor(foreground, style->color_factor);
@@ -29320,7 +29329,7 @@ nk_do_edit(nk_flags *state, struct nk_command_buffer *out,
                 label.h = row_height;
 
                 txt.padding = nk_vec2(0,0);
-                txt.background = cursor_color;;
+                txt.background = nk_rgba(0, 0, 0, 0);
                 txt.text = cursor_text_color;
                 nk_fill_rect(out, label, 0, cursor_color);
                 nk_widget_text(out, label, cursor_ptr, glyph_len, &txt, NK_TEXT_LEFT, font);
@@ -29620,7 +29629,7 @@ nk_draw_property(struct nk_command_buffer *out, const struct nk_style_property *
             nk_draw_nine_slice(out, *bounds, &background->data.slice, nk_rgb_factor(nk_white, style->color_factor));
             break;
         case NK_STYLE_ITEM_COLOR:
-            text.background = background->data.color;
+            text.background = nk_rgba(0, 0, 0, 0);
             nk_fill_rect(out, *bounds, style->rounding, nk_rgb_factor(background->data.color, style->color_factor));
             nk_stroke_rect(out, *bounds, style->rounding, style->border, nk_rgb_factor(style->border_color, style->color_factor));
             break;
@@ -30723,7 +30732,7 @@ nk_combo_begin_text(struct nk_context *ctx, const char *selected, int len,
             nk_draw_nine_slice(&win->buffer, header, &background->data.slice, nk_rgb_factor(nk_white, style->combo.color_factor));
             break;
         case NK_STYLE_ITEM_COLOR:
-            text.background = background->data.color;
+            text.background = nk_rgba(0, 0, 0, 0);
             nk_fill_rect(&win->buffer, header, style->combo.rounding, nk_rgb_factor(background->data.color, style->combo.color_factor));
             nk_stroke_rect(&win->buffer, header, style->combo.rounding, style->combo.border, nk_rgb_factor(style->combo.border_color, style->combo.color_factor));
             break;
@@ -31026,7 +31035,7 @@ nk_combo_begin_symbol_text(struct nk_context *ctx, const char *selected, int len
             nk_draw_nine_slice(&win->buffer, header, &background->data.slice, nk_rgb_factor(nk_white, style->combo.color_factor));
             break;
         case NK_STYLE_ITEM_COLOR:
-            text.background = background->data.color;
+            text.background = nk_rgba(0, 0, 0, 0);
             nk_fill_rect(&win->buffer, header, style->combo.rounding, nk_rgb_factor(background->data.color, style->combo.color_factor));
             nk_stroke_rect(&win->buffer, header, style->combo.rounding, style->combo.border, nk_rgb_factor(style->combo.border_color, style->combo.color_factor));
             break;
@@ -31219,7 +31228,7 @@ nk_combo_begin_image_text(struct nk_context *ctx, const char *selected, int len,
             nk_draw_nine_slice(&win->buffer, header, &background->data.slice, nk_rgb_factor(nk_white, style->combo.color_factor));
             break;
         case NK_STYLE_ITEM_COLOR:
-            text.background = background->data.color;
+            text.background = nk_rgba(0, 0, 0, 0);
             nk_fill_rect(&win->buffer, header, style->combo.rounding, nk_rgb_factor(background->data.color, style->combo.color_factor));
             nk_stroke_rect(&win->buffer, header, style->combo.rounding, style->combo.border, nk_rgb_factor(style->combo.border_color, style->combo.color_factor));
             break;
