@@ -1558,6 +1558,7 @@ NK_API const struct nk_draw_command* nk__draw_next(const struct nk_draw_command*
  * NK_WINDOW_BACKGROUND        | Always keep window in the background
  * NK_WINDOW_SCALE_LEFT        | Puts window scaler in the left-bottom corner instead right-bottom
  * NK_WINDOW_NO_INPUT          | Prevents window of scaling, moving or getting focus
+ * NK_WINDOW_NO_HORIZONTAL_SCROLLBAR | Removes only the horizontal scrollbar, and the space at the bottom kept for it
  *
  * # nk_collapse_states
  * State           | Description
@@ -1577,7 +1578,8 @@ enum nk_panel_flags {
     NK_WINDOW_SCROLL_AUTO_HIDE  = NK_FLAG(7),
     NK_WINDOW_BACKGROUND        = NK_FLAG(8),
     NK_WINDOW_SCALE_LEFT        = NK_FLAG(9),
-    NK_WINDOW_NO_INPUT          = NK_FLAG(10)
+    NK_WINDOW_NO_INPUT          = NK_FLAG(10),
+    NK_WINDOW_NO_HORIZONTAL_SCROLLBAR = NK_FLAG(17) /* after the private nk_window_flags */
 };
 
 /**
@@ -20409,7 +20411,8 @@ nk_panel_begin(struct nk_context *ctx, const char *title, enum nk_panel_type pan
         layout->bounds.w -= scrollbar_size.x;
     if (!nk_panel_is_nonblock(panel_type)) {
         layout->footer_height = 0;
-        if (!(win->flags & NK_WINDOW_NO_SCROLLBAR) || win->flags & NK_WINDOW_SCALABLE)
+        if ((!(win->flags & NK_WINDOW_NO_SCROLLBAR) && !(win->flags & NK_WINDOW_NO_HORIZONTAL_SCROLLBAR)) ||
+            win->flags & NK_WINDOW_SCALABLE)
             layout->footer_height = scrollbar_size.y;
         layout->bounds.h -= layout->footer_height;
     }
@@ -20697,7 +20700,7 @@ nk_panel_end(struct nk_context *ctx)
             if (in && scroll_has_scrolling)
                 in->mouse.scroll_delta.y = 0;
         }
-        {
+        if (!(layout->flags & NK_WINDOW_NO_HORIZONTAL_SCROLLBAR)) {
             /* horizontal scrollbar */
             nk_flags state = 0;
             scroll.x = layout->bounds.x;
@@ -23735,7 +23738,8 @@ nk_group_scrolled_end(struct nk_context *ctx)
     }
     if (!(g->flags & NK_WINDOW_NO_SCROLLBAR)) {
         pan.bounds.w += ctx->style.window.scrollbar_size.x;
-        pan.bounds.h += ctx->style.window.scrollbar_size.y;
+        if (!(g->flags & NK_WINDOW_NO_HORIZONTAL_SCROLLBAR))
+            pan.bounds.h += ctx->style.window.scrollbar_size.y;
     }
     pan.scrollbar.x = *g->offset_x;
     pan.scrollbar.y = *g->offset_y;
