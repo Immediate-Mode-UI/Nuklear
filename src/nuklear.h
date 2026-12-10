@@ -1368,7 +1368,7 @@ NK_API const struct nk_draw_command* nk__draw_next(const struct nk_draw_command*
  * NK_WINDOW_BACKGROUND        | Always keep window in the background
  * NK_WINDOW_SCALE_LEFT        | Puts window scaler in the left-bottom corner instead right-bottom
  * NK_WINDOW_NO_INPUT          | Prevents window of scaling, moving or getting focus
- * NK_WINDOW_NO_HORIZONTAL_SCROLLBAR | Removes only the horizontal scrollbar, and the space at the bottom kept for it
+ * NK_WINDOW_NO_HORIZONTAL_SCROLLBAR | Removes only the horizontal scrollbar and does not reserve its strip
  *
  * # nk_collapse_states
  * State           | Description
