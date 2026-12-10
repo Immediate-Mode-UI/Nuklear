@@ -1550,6 +1550,8 @@ NK_API const struct nk_draw_command* nk__draw_next(const struct nk_draw_command*
  * NK_WINDOW_BORDER            | Draws a border around the window to visually separate window from the background
  * NK_WINDOW_MOVABLE           | The movable flag indicates that a window can be moved by user input or by dragging the window header
  * NK_WINDOW_SCALABLE          | The scalable flag indicates that a window can be scaled by user input by dragging a scaler icon at the button of the window
+ * NK_WINDOW_SCALABLE_X        | Same as NK_WINDOW_SCALABLE, but only the width can be changed
+ * NK_WINDOW_SCALABLE_Y        | Same as NK_WINDOW_SCALABLE, but only the height can be changed
  * NK_WINDOW_CLOSABLE          | Adds a closable icon into the header
  * NK_WINDOW_MINIMIZABLE       | Adds a minimize icon into the header
  * NK_WINDOW_NO_SCROLLBAR      | Removes the scrollbar from the window
@@ -1569,7 +1571,7 @@ NK_API const struct nk_draw_command* nk__draw_next(const struct nk_draw_command*
 enum nk_panel_flags {
     NK_WINDOW_BORDER            = NK_FLAG(0),
     NK_WINDOW_MOVABLE           = NK_FLAG(1),
-    NK_WINDOW_SCALABLE          = NK_FLAG(2),
+    NK_WINDOW_SCALABLE_X        = NK_FLAG(2),
     NK_WINDOW_CLOSABLE          = NK_FLAG(3),
     NK_WINDOW_MINIMIZABLE       = NK_FLAG(4),
     NK_WINDOW_NO_SCROLLBAR      = NK_FLAG(5),
@@ -1577,7 +1579,9 @@ enum nk_panel_flags {
     NK_WINDOW_SCROLL_AUTO_HIDE  = NK_FLAG(7),
     NK_WINDOW_BACKGROUND        = NK_FLAG(8),
     NK_WINDOW_SCALE_LEFT        = NK_FLAG(9),
-    NK_WINDOW_NO_INPUT          = NK_FLAG(10)
+    NK_WINDOW_NO_INPUT          = NK_FLAG(10),
+    NK_WINDOW_SCALABLE_Y        = NK_FLAG(17), /**< Uses the flag after NK_WINDOW_REMOVE_ROM. */
+    NK_WINDOW_SCALABLE          = NK_WINDOW_SCALABLE_X | NK_WINDOW_SCALABLE_Y
 };
 
 /**
@@ -20315,6 +20319,19 @@ nk_panel_is_nonblock(enum nk_panel_type type)
 {
     return ((int)type & (int)NK_PANEL_SET_NONBLOCK)?1:0;
 }
+NK_INTERN nk_bool
+nk_panel_has_horizontal_scrollbar(nk_flags flags)
+{
+    return !(flags & NK_WINDOW_NO_SCROLLBAR) &&
+        (flags & NK_WINDOW_SCALABLE) != NK_WINDOW_SCALABLE_Y;
+}
+NK_INTERN nk_bool
+nk_panel_has_scaler_in_scrollbar(nk_flags flags)
+{
+    return (flags & NK_WINDOW_SCALABLE) &&
+        !nk_panel_has_horizontal_scrollbar(flags) &&
+        !(flags & (NK_WINDOW_NO_SCROLLBAR | NK_WINDOW_SCALE_LEFT));
+}
 NK_LIB nk_bool
 nk_panel_begin(struct nk_context *ctx, const char *title, enum nk_panel_type panel_type)
 {
@@ -20409,7 +20426,8 @@ nk_panel_begin(struct nk_context *ctx, const char *title, enum nk_panel_type pan
         layout->bounds.w -= scrollbar_size.x;
     if (!nk_panel_is_nonblock(panel_type)) {
         layout->footer_height = 0;
-        if (!(win->flags & NK_WINDOW_NO_SCROLLBAR) || win->flags & NK_WINDOW_SCALABLE)
+        if (nk_panel_has_horizontal_scrollbar(win->flags) ||
+            ((win->flags & NK_WINDOW_SCALABLE) && !nk_panel_has_scaler_in_scrollbar(win->flags)))
             layout->footer_height = scrollbar_size.y;
         layout->bounds.h -= layout->footer_height;
     }
@@ -20615,7 +20633,8 @@ nk_panel_end(struct nk_context *ctx)
         empty_space.y = layout->bounds.y;
         empty_space.w = panel_padding.x + layout->border;
         empty_space.h = layout->bounds.h;
-        if (*layout->offset_y == 0 && !(layout->flags & NK_WINDOW_NO_SCROLLBAR))
+        if (!(layout->flags & NK_WINDOW_NO_SCROLLBAR) &&
+            (*layout->offset_y == 0 || nk_panel_has_scaler_in_scrollbar(layout->flags)))
             empty_space.w += scrollbar_size.x;
         nk_fill_rect(out, empty_space, 0, style->window.background);
 
@@ -20690,6 +20709,11 @@ nk_panel_end(struct nk_context *ctx)
             scroll_step = scroll.h * 0.10f;
             scroll_inc = scroll.h * 0.01f;
             scroll_target = (float)(int)(layout->at_y - scroll.y);
+            if (nk_panel_has_scaler_in_scrollbar(layout->flags)) {
+                const float scaler_h = NK_MIN(scrollbar_size.y, scroll.h);
+                scroll.h -= scaler_h;
+                scroll_target -= scaler_h;
+            }
             scroll_offset = nk_do_scrollbarv(&state, out, scroll, scroll_has_scrolling,
                 scroll_offset, scroll_target, scroll_step, scroll_inc,
                 &ctx->style.scrollv, in, style->font);
@@ -20697,7 +20721,7 @@ nk_panel_end(struct nk_context *ctx)
             if (in && scroll_has_scrolling)
                 in->mouse.scroll_delta.y = 0;
         }
-        {
+        if (nk_panel_has_horizontal_scrollbar(layout->flags)) {
             /* horizontal scrollbar */
             nk_flags state = 0;
             scroll.x = layout->bounds.x;
@@ -20753,6 +20777,8 @@ nk_panel_end(struct nk_context *ctx)
         else scaler.x = layout->bounds.x + layout->bounds.w + panel_padding.x;
         if (layout->flags & NK_WINDOW_NO_SCROLLBAR)
             scaler.x -= scaler.w;
+        if (nk_panel_has_scaler_in_scrollbar(layout->flags))
+            scaler.y -= scaler.h;
 
         /* draw scaler */
         {const struct nk_style_item *item = &style->window.scaler;
@@ -20777,20 +20803,22 @@ nk_panel_end(struct nk_context *ctx)
                     NK_BUTTON_LEFT, scaler, nk_true);
 
             if (left_mouse_down && left_mouse_click_in_scaler) {
-                float delta_x = in->mouse.delta.x;
-                if (layout->flags & NK_WINDOW_SCALE_LEFT) {
-                    delta_x = -delta_x;
-                    window->bounds.x += in->mouse.delta.x;
-                }
                 /* dragging in x-direction  */
-                if (window->bounds.w + delta_x >= window_size.x) {
-                    if ((delta_x < 0) || (delta_x > 0 && in->mouse.pos.x >= scaler.x)) {
-                        window->bounds.w = window->bounds.w + delta_x;
-                        scaler.x += in->mouse.delta.x;
+                if (layout->flags & NK_WINDOW_SCALABLE_X) {
+                    float delta_x = in->mouse.delta.x;
+                    if (layout->flags & NK_WINDOW_SCALE_LEFT) {
+                        delta_x = -delta_x;
+                        window->bounds.x += in->mouse.delta.x;
+                    }
+                    if (window->bounds.w + delta_x >= window_size.x) {
+                        if ((delta_x < 0) || (delta_x > 0 && in->mouse.pos.x >= scaler.x)) {
+                            window->bounds.w = window->bounds.w + delta_x;
+                            scaler.x += in->mouse.delta.x;
+                        }
                     }
                 }
                 /* dragging in y-direction (only possible if static window) */
-                if (!(layout->flags & NK_WINDOW_DYNAMIC)) {
+                if ((layout->flags & NK_WINDOW_SCALABLE_Y) && !(layout->flags & NK_WINDOW_DYNAMIC)) {
                     if (window_size.y < window->bounds.h + in->mouse.delta.y) {
                         if ((in->mouse.delta.y < 0) || (in->mouse.delta.y > 0 && in->mouse.pos.y >= scaler.y)) {
                             window->bounds.h = window->bounds.h + in->mouse.delta.y;
@@ -20798,7 +20826,11 @@ nk_panel_end(struct nk_context *ctx)
                         }
                     }
                 }
-                ctx->style.cursor_active = ctx->style.cursors[NK_CURSOR_RESIZE_TOP_RIGHT_DOWN_LEFT];
+                if (!(layout->flags & NK_WINDOW_SCALABLE_Y))
+                    ctx->style.cursor_active = ctx->style.cursors[NK_CURSOR_RESIZE_HORIZONTAL];
+                else if (!(layout->flags & NK_WINDOW_SCALABLE_X))
+                    ctx->style.cursor_active = ctx->style.cursors[NK_CURSOR_RESIZE_VERTICAL];
+                else ctx->style.cursor_active = ctx->style.cursors[NK_CURSOR_RESIZE_TOP_RIGHT_DOWN_LEFT];
                 in->mouse.buttons[NK_BUTTON_LEFT].clicked_pos.x = scaler.x + scaler.w/2.0f;
                 in->mouse.buttons[NK_BUTTON_LEFT].clicked_pos.y = scaler.y + scaler.h/2.0f;
             }
@@ -21049,7 +21081,7 @@ nk_begin_titled(struct nk_context *ctx, const char *name, const char *title,
             ctx->active = win;
     } else {
         /* update window */
-        win->flags &= ~(nk_flags)(NK_WINDOW_PRIVATE-1);
+        win->flags &= ~(nk_flags)((NK_WINDOW_PRIVATE-1) | NK_WINDOW_SCALABLE_Y);
         win->flags |= flags;
         if (!(win->flags & (NK_WINDOW_MOVABLE | NK_WINDOW_SCALABLE)))
             win->bounds = bounds;
@@ -23733,10 +23765,9 @@ nk_group_scrolled_end(struct nk_context *ctx)
         pan.bounds.w += 2*g->border;
         pan.bounds.h += 2*g->border;
     }
-    if (!(g->flags & NK_WINDOW_NO_SCROLLBAR)) {
+    if (!(g->flags & NK_WINDOW_NO_SCROLLBAR))
         pan.bounds.w += ctx->style.window.scrollbar_size.x;
-        pan.bounds.h += ctx->style.window.scrollbar_size.y;
-    }
+    pan.bounds.h += g->footer_height;
     pan.scrollbar.x = *g->offset_x;
     pan.scrollbar.y = *g->offset_y;
     pan.flags = g->flags;
