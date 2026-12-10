@@ -153,7 +153,8 @@ overview(struct nk_context *ctx)
             nk_checkbox_label(ctx, "Menu", &show_menu);
             nk_checkbox_flags_label(ctx, "Titlebar", &window_flags, NK_WINDOW_TITLE);
             nk_checkbox_flags_label(ctx, "Border", &window_flags, NK_WINDOW_BORDER);
-            nk_checkbox_flags_label(ctx, "Resizable", &window_flags, NK_WINDOW_SCALABLE);
+            nk_checkbox_flags_label(ctx, "Resizable X", &window_flags, NK_WINDOW_SCALABLE_X);
+            nk_checkbox_flags_label(ctx, "Resizable Y", &window_flags, NK_WINDOW_SCALABLE_Y);
             nk_checkbox_flags_label(ctx, "Movable", &window_flags, NK_WINDOW_MOVABLE);
             nk_checkbox_flags_label(ctx, "No Scrollbar", &window_flags, NK_WINDOW_NO_SCROLLBAR);
             nk_checkbox_flags_label(ctx, "Minimizable", &window_flags, NK_WINDOW_MINIMIZABLE);
