@@ -18778,7 +18778,7 @@ NK_API void nk_style_default(struct nk_context *ctx){nk_style_from_table(ctx, 0)
     NK_COLOR(NK_COLOR_BUTTON_ACTIVE,            35, 35, 35, 255) \
     NK_COLOR(NK_COLOR_TOGGLE,                   100,100,100,255) \
     NK_COLOR(NK_COLOR_TOGGLE_HOVER,             120,120,120,255) \
-    NK_COLOR(NK_COLOR_TOGGLE_CURSOR,            45, 45, 45, 255) \
+    NK_COLOR(NK_COLOR_TOGGLE_CURSOR,            175,175,175,255) \
     NK_COLOR(NK_COLOR_SELECT,                   45, 45, 45, 255) \
     NK_COLOR(NK_COLOR_SELECT_ACTIVE,            35, 35, 35,255)  \
     NK_COLOR(NK_COLOR_SLIDER,                   38, 38, 38, 255) \
