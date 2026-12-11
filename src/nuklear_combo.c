@@ -120,7 +120,7 @@ nk_combo_begin_text(struct nk_context *ctx, const char *selected, int len,
             nk_draw_nine_slice(&win->buffer, header, &background->data.slice, nk_rgb_factor(nk_white, style->combo.color_factor));
             break;
         case NK_STYLE_ITEM_COLOR:
-            text.background = background->data.color;
+            text.background = nk_rgba(0, 0, 0, 0);
             nk_fill_rect(&win->buffer, header, style->combo.rounding, nk_rgb_factor(background->data.color, style->combo.color_factor));
             nk_stroke_rect(&win->buffer, header, style->combo.rounding, style->combo.border, nk_rgb_factor(style->combo.border_color, style->combo.color_factor));
             break;
@@ -423,7 +423,7 @@ nk_combo_begin_symbol_text(struct nk_context *ctx, const char *selected, int len
             nk_draw_nine_slice(&win->buffer, header, &background->data.slice, nk_rgb_factor(nk_white, style->combo.color_factor));
             break;
         case NK_STYLE_ITEM_COLOR:
-            text.background = background->data.color;
+            text.background = nk_rgba(0, 0, 0, 0);
             nk_fill_rect(&win->buffer, header, style->combo.rounding, nk_rgb_factor(background->data.color, style->combo.color_factor));
             nk_stroke_rect(&win->buffer, header, style->combo.rounding, style->combo.border, nk_rgb_factor(style->combo.border_color, style->combo.color_factor));
             break;
@@ -616,7 +616,7 @@ nk_combo_begin_image_text(struct nk_context *ctx, const char *selected, int len,
             nk_draw_nine_slice(&win->buffer, header, &background->data.slice, nk_rgb_factor(nk_white, style->combo.color_factor));
             break;
         case NK_STYLE_ITEM_COLOR:
-            text.background = background->data.color;
+            text.background = nk_rgba(0, 0, 0, 0);
             nk_fill_rect(&win->buffer, header, style->combo.rounding, nk_rgb_factor(background->data.color, style->combo.color_factor));
             nk_stroke_rect(&win->buffer, header, style->combo.rounding, style->combo.border, nk_rgb_factor(style->combo.border_color, style->combo.color_factor));
             break;

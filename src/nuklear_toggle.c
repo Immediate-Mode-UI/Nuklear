@@ -50,7 +50,7 @@ nk_draw_checkbox(struct nk_command_buffer *out,
     text.text = nk_rgb_factor(text.text, style->color_factor);
     text.padding.x = 0;
     text.padding.y = 0;
-    text.background = style->text_background;
+    text.background = nk_rgba(0, 0, 0, 0);
     nk_widget_text(out, *label, string, len, &text, text_alignment, font);
 
     /* draw background and cursor */
@@ -93,7 +93,7 @@ nk_draw_option(struct nk_command_buffer *out,
     text.text = nk_rgb_factor(text.text, style->color_factor);
     text.padding.x = 0;
     text.padding.y = 0;
-    text.background = style->text_background;
+    text.background = nk_rgba(0, 0, 0, 0);
     nk_widget_text(out, *label, string, len, &text, text_alignment, font);
 
     /* draw background and cursor */
