@@ -446,7 +446,7 @@ SDL_AppIterate(void *appstate)
     /* GUI */
     /*if (nk_begin(ctx, "Demo", nk_rect(50, 50, 230, 250),*/
     /*    NK_WINDOW_BORDER|NK_WINDOW_MOVABLE|NK_WINDOW_SCALABLE|*/
-    /*    NK_WINDOW_MINIMIZABLE|NK_WINDOW_TITLE|NK_WINDOW_NO_HORIZONTAL_SCROLLBAR))*/
+    /*    NK_WINDOW_MINIMIZABLE|NK_WINDOW_TITLE|NK_WINDOW_NO_SCROLLBAR_HORIZONTAL))*/
     /*{*/
     /*if (nk_begin(ctx, "Demo", nk_rect(50, 50, 230, 250),*/
     /*    NK_WINDOW_BORDER|NK_WINDOW_MOVABLE|NK_WINDOW_SCALABLE|*/
