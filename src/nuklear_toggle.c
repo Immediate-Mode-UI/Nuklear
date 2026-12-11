@@ -55,8 +55,13 @@ nk_draw_checkbox(struct nk_command_buffer *out,
 
     /* draw background and cursor */
     if (background->type == NK_STYLE_ITEM_COLOR) {
-        nk_fill_rect(out, *selector, 0, nk_rgb_factor(style->border_color, style->color_factor));
-        nk_fill_rect(out, nk_shrink_rect(*selector, style->border), 0, nk_rgb_factor(background->data.color, style->color_factor));
+        if (active) {
+            nk_fill_rect(out, *selector, 0, nk_rgb_factor(style->border_color, style->color_factor));
+            nk_fill_rect(out, nk_shrink_rect(*selector, style->border), 0, nk_rgb_factor(background->data.color, style->color_factor));
+        } else {
+            float t = NK_MAX(1.0f, style->padding.x);
+            nk_stroke_rect(out, nk_shrink_rect(*selector, t * 0.5f), 0, t, nk_rgb_factor(background->data.color, style->color_factor));
+        }
     } else nk_draw_image(out, *selector, &background->data.image, nk_rgb_factor(nk_white, style->color_factor));
     if (active) {
         if (cursor->type == NK_STYLE_ITEM_IMAGE)
@@ -98,8 +103,13 @@ nk_draw_option(struct nk_command_buffer *out,
 
     /* draw background and cursor */
     if (background->type == NK_STYLE_ITEM_COLOR) {
-        nk_fill_circle(out, *selector, nk_rgb_factor(style->border_color, style->color_factor));
-        nk_fill_circle(out, nk_shrink_rect(*selector, style->border), nk_rgb_factor(background->data.color, style->color_factor));
+        if (active) {
+            nk_fill_circle(out, *selector, nk_rgb_factor(style->border_color, style->color_factor));
+            nk_fill_circle(out, nk_shrink_rect(*selector, style->border), nk_rgb_factor(background->data.color, style->color_factor));
+        } else {
+            float t = NK_MAX(1.0f, style->padding.x);
+            nk_stroke_circle(out, nk_shrink_rect(*selector, t * 0.5f), t, nk_rgb_factor(background->data.color, style->color_factor));
+        }
     } else nk_draw_image(out, *selector, &background->data.image, nk_rgb_factor(nk_white, style->color_factor));
     if (active) {
         if (cursor->type == NK_STYLE_ITEM_IMAGE)
