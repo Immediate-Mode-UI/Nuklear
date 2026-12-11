@@ -1552,12 +1552,14 @@ NK_API const struct nk_draw_command* nk__draw_next(const struct nk_draw_command*
  * NK_WINDOW_SCALABLE          | The scalable flag indicates that a window can be scaled by user input by dragging a scaler icon at the button of the window
  * NK_WINDOW_CLOSABLE          | Adds a closable icon into the header
  * NK_WINDOW_MINIMIZABLE       | Adds a minimize icon into the header
- * NK_WINDOW_NO_SCROLLBAR      | Removes the scrollbar from the window
+ * NK_WINDOW_NO_SCROLLBAR      | Removes both scrollbars from the window
  * NK_WINDOW_TITLE             | Forces a header at the top at the window showing the title
  * NK_WINDOW_SCROLL_AUTO_HIDE  | Automatically hides the window scrollbar if no user interaction: also requires delta time in `nk_context` to be set each frame
  * NK_WINDOW_BACKGROUND        | Always keep window in the background
  * NK_WINDOW_SCALE_LEFT        | Puts window scaler in the left-bottom corner instead right-bottom
  * NK_WINDOW_NO_INPUT          | Prevents window of scaling, moving or getting focus
+ * NK_WINDOW_NO_SCROLLBAR_HORIZONTAL | Removes only the horizontal scrollbar and does not reserve its strip
+ * NK_WINDOW_NO_SCROLLBAR_VERTICAL   | Removes only the vertical scrollbar and does not reserve its strip
  *
  * # nk_collapse_states
  * State           | Description
@@ -1577,7 +1579,9 @@ enum nk_panel_flags {
     NK_WINDOW_SCROLL_AUTO_HIDE  = NK_FLAG(7),
     NK_WINDOW_BACKGROUND        = NK_FLAG(8),
     NK_WINDOW_SCALE_LEFT        = NK_FLAG(9),
-    NK_WINDOW_NO_INPUT          = NK_FLAG(10)
+    NK_WINDOW_NO_INPUT          = NK_FLAG(10),
+    NK_WINDOW_NO_SCROLLBAR_HORIZONTAL = NK_FLAG(17), /**< Removes the horizontal scrollbar. Uses the flags after NK_WINDOW_REMOVE_ROM. */
+    NK_WINDOW_NO_SCROLLBAR_VERTICAL   = NK_FLAG(18)  /**< Removes the vertical scrollbar */
 };
 
 /**
@@ -20315,6 +20319,28 @@ nk_panel_is_nonblock(enum nk_panel_type type)
 {
     return ((int)type & (int)NK_PANEL_SET_NONBLOCK)?1:0;
 }
+NK_LIB struct nk_rect
+nk_panel_scaler_rect(const struct nk_panel *layout, struct nk_vec2 scrollbar_size,
+    float panel_padding_x)
+{
+    struct nk_rect scaler;
+    scaler.w = scrollbar_size.x;
+    scaler.h = scrollbar_size.y;
+    scaler.y = layout->bounds.y + layout->bounds.h;
+    /* A footer already holds the grip. Without one it would hang past the panel,
+       so pull it up into the bottom corner. */
+    if (layout->footer_height < scaler.h)
+        scaler.y -= (scaler.h - layout->footer_height);
+    if (layout->flags & NK_WINDOW_SCALE_LEFT)
+        scaler.x = layout->bounds.x - panel_padding_x * 0.5f;
+    else {
+        scaler.x = layout->bounds.x + layout->bounds.w + panel_padding_x;
+        /* No vertical column: sit in the bottom-right corner instead of past it. */
+        if (layout->flags & (NK_WINDOW_NO_SCROLLBAR|NK_WINDOW_NO_SCROLLBAR_VERTICAL))
+            scaler.x -= scaler.w;
+    }
+    return scaler;
+}
 NK_LIB nk_bool
 nk_panel_begin(struct nk_context *ctx, const char *title, enum nk_panel_type panel_type)
 {
@@ -20405,11 +20431,15 @@ nk_panel_begin(struct nk_context *ctx, const char *title, enum nk_panel_type pan
     layout->row.tree_depth = 0;
     layout->row.height = panel_padding.y;
     layout->has_scrolling = nk_true;
-    if (!(win->flags & NK_WINDOW_NO_SCROLLBAR))
+    if (!(win->flags & (NK_WINDOW_NO_SCROLLBAR|NK_WINDOW_NO_SCROLLBAR_VERTICAL)))
         layout->bounds.w -= scrollbar_size.x;
     if (!nk_panel_is_nonblock(panel_type)) {
         layout->footer_height = 0;
-        if (!(win->flags & NK_WINDOW_NO_SCROLLBAR) || win->flags & NK_WINDOW_SCALABLE)
+        /* Dynamic height is the content. The grip row is part of that height,
+           and its final y is not known until after widgets run. A fixed window
+           keeps the row only when a horizontal scrollbar is drawn. */
+        if (!(win->flags & (NK_WINDOW_NO_SCROLLBAR|NK_WINDOW_NO_SCROLLBAR_HORIZONTAL)) ||
+            ((win->flags & NK_WINDOW_DYNAMIC) && (win->flags & NK_WINDOW_SCALABLE)))
             layout->footer_height = scrollbar_size.y;
         layout->bounds.h -= layout->footer_height;
     }
@@ -20553,6 +20583,21 @@ nk_panel_begin(struct nk_context *ctx, const char *title, enum nk_panel_type pan
         layout->clip.x + layout->clip.w, layout->clip.y + layout->clip.h);
     nk_push_scissor(out, clip);
     layout->clip = clip;}
+
+    /* The grip overlaps the content. Claim the press before widgets run, or the
+       control under the triangle takes it. REMOVE_ROM clears this in nk_panel_end. */
+    if ((layout->flags & NK_WINDOW_SCALABLE) && in &&
+        !(layout->flags & NK_WINDOW_MINIMIZED) && !(win->flags & NK_WINDOW_ROM))
+    {
+        struct nk_rect scaler = nk_panel_scaler_rect(layout, scrollbar_size, panel_padding.x);
+        if (NK_INTERSECT(scaler.x, scaler.y, scaler.w, scaler.h,
+                layout->bounds.x, layout->bounds.y, layout->bounds.w, layout->bounds.h) &&
+            nk_input_has_mouse_click_down_in_rect(in, NK_BUTTON_LEFT, scaler, nk_true))
+        {
+            layout->flags |= NK_WINDOW_ROM|NK_WINDOW_REMOVE_ROM;
+            win->flags |= NK_WINDOW_ROM|NK_WINDOW_REMOVE_ROM;
+        }
+    }
     return !(layout->flags & NK_WINDOW_HIDDEN) && !(layout->flags & NK_WINDOW_MINIMIZED);
 }
 NK_LIB void
@@ -20615,7 +20660,8 @@ nk_panel_end(struct nk_context *ctx)
         empty_space.y = layout->bounds.y;
         empty_space.w = panel_padding.x + layout->border;
         empty_space.h = layout->bounds.h;
-        if (*layout->offset_y == 0 && !(layout->flags & NK_WINDOW_NO_SCROLLBAR))
+        if (*layout->offset_y == 0 &&
+            !(layout->flags & (NK_WINDOW_NO_SCROLLBAR|NK_WINDOW_NO_SCROLLBAR_VERTICAL)))
             empty_space.w += scrollbar_size.x;
         nk_fill_rect(out, empty_space, 0, style->window.background);
 
@@ -20631,6 +20677,8 @@ nk_panel_end(struct nk_context *ctx)
 
     /* scrollbars */
     if (!(layout->flags & NK_WINDOW_NO_SCROLLBAR) &&
+        (layout->flags & (NK_WINDOW_NO_SCROLLBAR_HORIZONTAL|NK_WINDOW_NO_SCROLLBAR_VERTICAL)) !=
+            (NK_WINDOW_NO_SCROLLBAR_HORIZONTAL|NK_WINDOW_NO_SCROLLBAR_VERTICAL) &&
         !(layout->flags & NK_WINDOW_MINIMIZED) &&
         window->scrollbar_hiding_timer < NK_SCROLLBAR_HIDING_TIMEOUT)
     {
@@ -20678,13 +20726,20 @@ nk_panel_end(struct nk_context *ctx)
             else window->scrolled = nk_false;
         }
 
-        {
+        if (!(layout->flags & NK_WINDOW_NO_SCROLLBAR_VERTICAL)) {
             /* vertical scrollbar */
             nk_flags state = 0;
             scroll.x = layout->bounds.x + layout->bounds.w + panel_padding.x;
             scroll.y = layout->bounds.y;
             scroll.w = scrollbar_size.x;
             scroll.h = layout->bounds.h;
+            /* No footer: this column's bottom is the grip, so the track stops
+               where it did when that row was reserved. SCALE_LEFT keeps the
+               full height; its grip sits on the content, not in this column. */
+            if (in && (layout->flags & NK_WINDOW_SCALABLE) &&
+                !(layout->flags & NK_WINDOW_SCALE_LEFT) &&
+                layout->footer_height < scrollbar_size.y)
+                scroll.h = NK_MAX(0, scroll.h - (scrollbar_size.y - layout->footer_height));
 
             scroll_offset = (float)*layout->offset_y;
             scroll_step = scroll.h * 0.10f;
@@ -20697,7 +20752,7 @@ nk_panel_end(struct nk_context *ctx)
             if (in && scroll_has_scrolling)
                 in->mouse.scroll_delta.y = 0;
         }
-        {
+        if (!(layout->flags & NK_WINDOW_NO_SCROLLBAR_HORIZONTAL)) {
             /* horizontal scrollbar */
             nk_flags state = 0;
             scroll.x = layout->bounds.x;
@@ -20741,66 +20796,73 @@ nk_panel_end(struct nk_context *ctx)
     }
 
     /* scaler */
-    if ((layout->flags & NK_WINDOW_SCALABLE) && in && !(layout->flags & NK_WINDOW_MINIMIZED))
+    if ((layout->flags & NK_WINDOW_SCALABLE) && !(layout->flags & NK_WINDOW_MINIMIZED))
     {
-        /* calculate scaler bounds */
+        /* Grip claim sets ROM, which cleared `in`. The grip still needs the press.
+           Popup ROM does not set REMOVE_ROM on the window, so it stays blocked. */
+        struct nk_input *scaler_in = in;
         struct nk_rect scaler;
-        scaler.w = scrollbar_size.x;
-        scaler.h = scrollbar_size.y;
-        scaler.y = layout->bounds.y + layout->bounds.h;
-        if (layout->flags & NK_WINDOW_SCALE_LEFT)
-            scaler.x = layout->bounds.x - panel_padding.x * 0.5f;
-        else scaler.x = layout->bounds.x + layout->bounds.w + panel_padding.x;
-        if (layout->flags & NK_WINDOW_NO_SCROLLBAR)
-            scaler.x -= scaler.w;
+        if (!scaler_in && (window->flags & NK_WINDOW_ROM) &&
+            (window->flags & NK_WINDOW_REMOVE_ROM) &&
+            !(layout->flags & NK_WINDOW_NO_INPUT))
+            scaler_in = &ctx->input;
+        if (scaler_in) {
+            scaler = nk_panel_scaler_rect(layout, scrollbar_size, panel_padding.x);
 
-        /* draw scaler */
-        {const struct nk_style_item *item = &style->window.scaler;
-        if (item->type == NK_STYLE_ITEM_IMAGE)
-            nk_draw_image(out, scaler, &item->data.image, nk_white);
-        else {
-            if (layout->flags & NK_WINDOW_SCALE_LEFT) {
-                nk_fill_triangle(out, scaler.x, scaler.y, scaler.x,
-                    scaler.y + scaler.h, scaler.x + scaler.w,
-                    scaler.y + scaler.h, item->data.color);
-            } else {
-                nk_fill_triangle(out, scaler.x + scaler.w, scaler.y, scaler.x + scaler.w,
-                    scaler.y + scaler.h, scaler.x, scaler.y + scaler.h, item->data.color);
-            }
-        }}
-
-        /* do window scaling */
-        if (!(window->flags & NK_WINDOW_ROM)) {
-            struct nk_vec2 window_size = style->window.min_size;
-            int left_mouse_down = in->mouse.buttons[NK_BUTTON_LEFT].down;
-            int left_mouse_click_in_scaler = nk_input_has_mouse_click_down_in_rect(in,
-                    NK_BUTTON_LEFT, scaler, nk_true);
-
-            if (left_mouse_down && left_mouse_click_in_scaler) {
-                float delta_x = in->mouse.delta.x;
+            /* draw scaler */
+            {const struct nk_style_item *item = &style->window.scaler;
+            if (item->type == NK_STYLE_ITEM_IMAGE)
+                nk_draw_image(out, scaler, &item->data.image, nk_white);
+            else {
                 if (layout->flags & NK_WINDOW_SCALE_LEFT) {
-                    delta_x = -delta_x;
-                    window->bounds.x += in->mouse.delta.x;
+                    nk_fill_triangle(out, scaler.x, scaler.y, scaler.x,
+                        scaler.y + scaler.h, scaler.x + scaler.w,
+                        scaler.y + scaler.h, item->data.color);
+                } else {
+                    nk_fill_triangle(out, scaler.x + scaler.w, scaler.y, scaler.x + scaler.w,
+                        scaler.y + scaler.h, scaler.x, scaler.y + scaler.h, item->data.color);
                 }
-                /* dragging in x-direction  */
-                if (window->bounds.w + delta_x >= window_size.x) {
-                    if ((delta_x < 0) || (delta_x > 0 && in->mouse.pos.x >= scaler.x)) {
+            }}
+
+            /* do window scaling */
+            if (!(window->flags & NK_WINDOW_ROM) || (window->flags & NK_WINDOW_REMOVE_ROM)) {
+                struct nk_vec2 window_size = style->window.min_size;
+                int left_mouse_down = scaler_in->mouse.buttons[NK_BUTTON_LEFT].down;
+                int left_mouse_click_in_scaler = nk_input_has_mouse_click_down_in_rect(scaler_in,
+                        NK_BUTTON_LEFT, scaler, nk_true);
+
+                if (left_mouse_down && left_mouse_click_in_scaler) {
+                    int scale_left = (layout->flags & NK_WINDOW_SCALE_LEFT) != 0;
+                    float delta_x = scaler_in->mouse.delta.x;
+                    /* Grow only while the cursor stays on the outer side of the grip.
+                       Moving the left edge before that check slides the grip off the
+                       press, and the drag ends while the button is still held. */
+                    int grow_with_cursor = scale_left
+                        ? (scaler_in->mouse.pos.x <= scaler.x + scaler.w)
+                        : (scaler_in->mouse.pos.x >= scaler.x);
+                    if (scale_left)
+                        delta_x = -delta_x;
+                    /* dragging in x-direction  */
+                    if (window->bounds.w + delta_x >= window_size.x &&
+                        (delta_x < 0 || (delta_x > 0 && grow_with_cursor))) {
+                        if (scale_left)
+                            window->bounds.x += scaler_in->mouse.delta.x;
                         window->bounds.w = window->bounds.w + delta_x;
-                        scaler.x += in->mouse.delta.x;
+                        scaler.x += scaler_in->mouse.delta.x;
                     }
-                }
-                /* dragging in y-direction (only possible if static window) */
-                if (!(layout->flags & NK_WINDOW_DYNAMIC)) {
-                    if (window_size.y < window->bounds.h + in->mouse.delta.y) {
-                        if ((in->mouse.delta.y < 0) || (in->mouse.delta.y > 0 && in->mouse.pos.y >= scaler.y)) {
-                            window->bounds.h = window->bounds.h + in->mouse.delta.y;
-                            scaler.y += in->mouse.delta.y;
+                    /* dragging in y-direction (only possible if static window) */
+                    if (!(layout->flags & NK_WINDOW_DYNAMIC)) {
+                        if (window_size.y < window->bounds.h + scaler_in->mouse.delta.y) {
+                            if ((scaler_in->mouse.delta.y < 0) || (scaler_in->mouse.delta.y > 0 && scaler_in->mouse.pos.y >= scaler.y)) {
+                                window->bounds.h = window->bounds.h + scaler_in->mouse.delta.y;
+                                scaler.y += scaler_in->mouse.delta.y;
+                            }
                         }
                     }
+                    ctx->style.cursor_active = ctx->style.cursors[NK_CURSOR_RESIZE_TOP_RIGHT_DOWN_LEFT];
+                    scaler_in->mouse.buttons[NK_BUTTON_LEFT].clicked_pos.x = scaler.x + scaler.w/2.0f;
+                    scaler_in->mouse.buttons[NK_BUTTON_LEFT].clicked_pos.y = scaler.y + scaler.h/2.0f;
                 }
-                ctx->style.cursor_active = ctx->style.cursors[NK_CURSOR_RESIZE_TOP_RIGHT_DOWN_LEFT];
-                in->mouse.buttons[NK_BUTTON_LEFT].clicked_pos.x = scaler.x + scaler.w/2.0f;
-                in->mouse.buttons[NK_BUTTON_LEFT].clicked_pos.y = scaler.y + scaler.h/2.0f;
             }
         }
     }
@@ -20812,6 +20874,10 @@ nk_panel_end(struct nk_context *ctx)
         else nk_finish(ctx, window);
     }
 
+    /* Grip claim puts REMOVE_ROM on the window too. A popup opened later this
+       frame clears that bit on the layout only. Put it back so ROM cannot leak. */
+    if ((window->flags & NK_WINDOW_ROM) && (window->flags & NK_WINDOW_REMOVE_ROM))
+        layout->flags |= NK_WINDOW_REMOVE_ROM;
     /* NK_WINDOW_REMOVE_ROM flag was set so remove NK_WINDOW_ROM */
     if (layout->flags & NK_WINDOW_REMOVE_ROM) {
         layout->flags &= ~(nk_flags)NK_WINDOW_ROM;
@@ -21049,7 +21115,8 @@ nk_begin_titled(struct nk_context *ctx, const char *name, const char *title,
             ctx->active = win;
     } else {
         /* update window */
-        win->flags &= ~(nk_flags)(NK_WINDOW_PRIVATE-1);
+        win->flags &= ~(nk_flags)((NK_WINDOW_PRIVATE-1)|
+            NK_WINDOW_NO_SCROLLBAR_HORIZONTAL|NK_WINDOW_NO_SCROLLBAR_VERTICAL);
         win->flags |= flags;
         if (!(win->flags & (NK_WINDOW_MOVABLE | NK_WINDOW_SCALABLE)))
             win->bounds = bounds;
@@ -23733,10 +23800,10 @@ nk_group_scrolled_end(struct nk_context *ctx)
         pan.bounds.w += 2*g->border;
         pan.bounds.h += 2*g->border;
     }
-    if (!(g->flags & NK_WINDOW_NO_SCROLLBAR)) {
+    if (!(g->flags & (NK_WINDOW_NO_SCROLLBAR|NK_WINDOW_NO_SCROLLBAR_VERTICAL)))
         pan.bounds.w += ctx->style.window.scrollbar_size.x;
+    if (!(g->flags & (NK_WINDOW_NO_SCROLLBAR|NK_WINDOW_NO_SCROLLBAR_HORIZONTAL)))
         pan.bounds.h += ctx->style.window.scrollbar_size.y;
-    }
     pan.scrollbar.x = *g->offset_x;
     pan.scrollbar.y = *g->offset_y;
     pan.flags = g->flags;

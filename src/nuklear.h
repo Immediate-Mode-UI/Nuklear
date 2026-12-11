@@ -1362,12 +1362,14 @@ NK_API const struct nk_draw_command* nk__draw_next(const struct nk_draw_command*
  * NK_WINDOW_SCALABLE          | The scalable flag indicates that a window can be scaled by user input by dragging a scaler icon at the button of the window
  * NK_WINDOW_CLOSABLE          | Adds a closable icon into the header
  * NK_WINDOW_MINIMIZABLE       | Adds a minimize icon into the header
- * NK_WINDOW_NO_SCROLLBAR      | Removes the scrollbar from the window
+ * NK_WINDOW_NO_SCROLLBAR      | Removes both scrollbars from the window
  * NK_WINDOW_TITLE             | Forces a header at the top at the window showing the title
  * NK_WINDOW_SCROLL_AUTO_HIDE  | Automatically hides the window scrollbar if no user interaction: also requires delta time in `nk_context` to be set each frame
  * NK_WINDOW_BACKGROUND        | Always keep window in the background
  * NK_WINDOW_SCALE_LEFT        | Puts window scaler in the left-bottom corner instead right-bottom
  * NK_WINDOW_NO_INPUT          | Prevents window of scaling, moving or getting focus
+ * NK_WINDOW_NO_SCROLLBAR_HORIZONTAL | Removes only the horizontal scrollbar and does not reserve its strip
+ * NK_WINDOW_NO_SCROLLBAR_VERTICAL   | Removes only the vertical scrollbar and does not reserve its strip
  *
  * # nk_collapse_states
  * State           | Description
@@ -1387,7 +1389,9 @@ enum nk_panel_flags {
     NK_WINDOW_SCROLL_AUTO_HIDE  = NK_FLAG(7),
     NK_WINDOW_BACKGROUND        = NK_FLAG(8),
     NK_WINDOW_SCALE_LEFT        = NK_FLAG(9),
-    NK_WINDOW_NO_INPUT          = NK_FLAG(10)
+    NK_WINDOW_NO_INPUT          = NK_FLAG(10),
+    NK_WINDOW_NO_SCROLLBAR_HORIZONTAL = NK_FLAG(17), /**< Removes the horizontal scrollbar. Uses the flags after NK_WINDOW_REMOVE_ROM. */
+    NK_WINDOW_NO_SCROLLBAR_VERTICAL   = NK_FLAG(18)  /**< Removes the vertical scrollbar */
 };
 
 /**

@@ -444,9 +444,17 @@ SDL_AppIterate(void *appstate)
     nk_input_end(ctx);
 
     /* GUI */
+    /*if (nk_begin(ctx, "Demo", nk_rect(50, 50, 230, 250),*/
+    /*    NK_WINDOW_BORDER|NK_WINDOW_MOVABLE|NK_WINDOW_SCALABLE|*/
+    /*    NK_WINDOW_MINIMIZABLE|NK_WINDOW_TITLE|NK_WINDOW_NO_SCROLLBAR_HORIZONTAL))*/
+    /*{*/
+    /*if (nk_begin(ctx, "Demo", nk_rect(50, 50, 230, 250),*/
+    /*    NK_WINDOW_BORDER|NK_WINDOW_MOVABLE|NK_WINDOW_SCALABLE|*/
+    /*    NK_WINDOW_MINIMIZABLE|NK_WINDOW_TITLE|NK_WINDOW_NO_SCROLLBAR))*/
+    /*{*/
     if (nk_begin(ctx, "Demo", nk_rect(50, 50, 230, 250),
         NK_WINDOW_BORDER|NK_WINDOW_MOVABLE|NK_WINDOW_SCALABLE|
-        NK_WINDOW_MINIMIZABLE|NK_WINDOW_TITLE))
+        NK_WINDOW_MINIMIZABLE|NK_WINDOW_TITLE|NK_WINDOW_NO_SCROLLBAR|NK_WINDOW_SCALE_LEFT))
     {
         enum {EASY, HARD};
         static int op = EASY;
@@ -538,4 +546,5 @@ nk_sdl_dtoa(char *str, double d)
     (void)SDL_snprintf(str, 99999, "%.17g", d);
     return str;
 }
+
 
