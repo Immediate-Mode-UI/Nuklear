@@ -721,7 +721,8 @@ NK_GLOBAL unsigned char *nk__dout;
 NK_INTERN unsigned int
 nk_decompress_length(unsigned char *input)
 {
-    return (unsigned int)((input[8] << 24) + (input[9] << 16) + (input[10] << 8) + input[11]);
+    return ((unsigned int)input[8] << 24) + ((unsigned int)input[9] << 16) +
+        ((unsigned int)input[10] << 8) + (unsigned int)input[11];
 }
 NK_INTERN void
 nk__match(unsigned char *data, unsigned int length)
@@ -746,7 +747,7 @@ nk_decompress_token(unsigned char *i)
 {
     #define nk__in2(x)   ((i[x] << 8) + i[(x)+1])
     #define nk__in3(x)   ((i[x] << 16) + nk__in2((x)+1))
-    #define nk__in4(x)   ((i[x] << 24) + nk__in3((x)+1))
+    #define nk__in4(x)   (((unsigned int)i[x] << 24) + (unsigned int)nk__in3((x)+1))
 
     if (*i >= 0x20) { /* use fewer if's for cases that expand small */
         if (*i >= 0x80)       nk__match(nk__dout-i[1]-1, (unsigned int)i[0] - 0x80 + 1), i += 2;
@@ -796,8 +797,8 @@ NK_INTERN unsigned int
 nk_decompress(unsigned char *output, unsigned char *i, unsigned int length)
 {
     unsigned int olen;
-    if (nk__in4(0) != 0x57bC0000) return 0;
-    if (nk__in4(4) != 0)          return 0; /* error! stream is > 4GB */
+    if (nk__in4(0) != 0x57bC0000u) return 0;
+    if (nk__in4(4) != 0u)          return 0; /* error! stream is > 4GB */
     olen = nk_decompress_length(i);
     nk__barrier2 = i;
     nk__barrier3 = i+length;
@@ -831,10 +832,12 @@ nk_decode_85_byte(char c)
 {
     return (unsigned int)((c >= '\\') ? c-36 : c-35);
 }
-NK_INTERN void
-nk_decode_85(unsigned char* dst, const unsigned char* src)
+NK_INTERN nk_size
+nk_decode_85(unsigned char* dst, const unsigned char* src, nk_size src_len)
 {
-    while (*src)
+    unsigned char *dst_start = dst;
+    if (!dst || !src) return 0;
+    while (src_len >= 5 && src[0] && src[1] && src[2] && src[3] && src[4])
     {
         unsigned int tmp =
             nk_decode_85_byte((char)src[0]) +
@@ -851,7 +854,9 @@ nk_decode_85(unsigned char* dst, const unsigned char* src)
 
         src += 5;
         dst += 4;
+        src_len -= 5;
     }
+    return (nk_size)(dst - dst_start);
 }
 
 /* -------------------------------------------------------------
@@ -1077,6 +1082,7 @@ nk_font_atlas_add_compressed(struct nk_font_atlas *atlas,
     void *compressed_data, nk_size compressed_size, float height,
     const struct nk_font_config *config)
 {
+    const unsigned char *in;
     unsigned int decompressed_size;
     void *decompressed_data;
     struct nk_font_config cfg;
@@ -1089,16 +1095,26 @@ nk_font_atlas_add_compressed(struct nk_font_atlas *atlas,
 
     NK_ASSERT(compressed_data);
     NK_ASSERT(compressed_size);
-    if (!atlas || !compressed_data || !atlas->temporary.alloc || !atlas->temporary.free ||
+    if (!atlas || !compressed_data || compressed_size < 22 ||
+        !atlas->temporary.alloc || !atlas->temporary.free ||
         !atlas->permanent.alloc || !atlas->permanent.free)
         return 0;
 
+    in = (const unsigned char*)compressed_data;
+    if (in[0] != 0x57 || in[1] != 0xbc || in[2] != 0x00 || in[3] != 0x00 ||
+        in[4] != 0x00 || in[5] != 0x00 || in[6] != 0x00 || in[7] != 0x00)
+        return 0;
+
     decompressed_size = nk_decompress_length((unsigned char*)compressed_data);
+    if (!decompressed_size) return 0;
     decompressed_data = atlas->permanent.alloc(atlas->permanent.userdata,0,decompressed_size);
     NK_ASSERT(decompressed_data);
     if (!decompressed_data) return 0;
-    nk_decompress((unsigned char*)decompressed_data, (unsigned char*)compressed_data,
-        (unsigned int)compressed_size);
+    if (!nk_decompress((unsigned char*)decompressed_data, (unsigned char*)compressed_data,
+        (unsigned int)compressed_size)) {
+        atlas->permanent.free(atlas->permanent.userdata, decompressed_data);
+        return 0;
+    }
 
     cfg = (config) ? *config: nk_font_config(height);
     cfg.ttf_blob = decompressed_data;
@@ -1111,7 +1127,9 @@ NK_API struct nk_font*
 nk_font_atlas_add_compressed_base85(struct nk_font_atlas *atlas,
     const char *data_base85, float height, const struct nk_font_config *config)
 {
-    int compressed_size;
+    int src_len;
+    nk_size compressed_size;
+    nk_size decoded_size;
     void *compressed_data;
     struct nk_font *font;
 
@@ -1126,13 +1144,22 @@ nk_font_atlas_add_compressed_base85(struct nk_font_atlas *atlas,
         !atlas->permanent.alloc || !atlas->permanent.free)
         return 0;
 
-    compressed_size = (((int)nk_strlen(data_base85) + 4) / 5) * 4;
-    compressed_data = atlas->temporary.alloc(atlas->temporary.userdata,0, (nk_size)compressed_size);
+    src_len = nk_strlen(data_base85);
+    if (src_len < 5 || (src_len % 5) != 0)
+        return 0;
+
+    compressed_size = ((nk_size)src_len / 5) * 4;
+    compressed_data = atlas->temporary.alloc(atlas->temporary.userdata,0, compressed_size);
     NK_ASSERT(compressed_data);
     if (!compressed_data) return 0;
-    nk_decode_85((unsigned char*)compressed_data, (const unsigned char*)data_base85);
+    decoded_size = nk_decode_85((unsigned char*)compressed_data,
+        (const unsigned char*)data_base85, (nk_size)src_len);
+    if (!decoded_size) {
+        atlas->temporary.free(atlas->temporary.userdata, compressed_data);
+        return 0;
+    }
     font = nk_font_atlas_add_compressed(atlas, compressed_data,
-                    (nk_size)compressed_size, height, config);
+                    decoded_size, height, config);
     atlas->temporary.free(atlas->temporary.userdata, compressed_data);
     return font;
 }
