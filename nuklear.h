@@ -25944,14 +25944,14 @@ nk_draw_checkbox(struct nk_command_buffer *out,
             nk_fill_rect(out, *selector, 0, nk_rgb_factor(style->border_color, style->color_factor));
             nk_fill_rect(out, nk_shrink_rect(*selector, style->border), 0, nk_rgb_factor(background->data.color, style->color_factor));
         } else {
-            float t = NK_MAX(1.0f, style->padding.x);
-            nk_stroke_rect(out, nk_shrink_rect(*selector, t * 0.5f), 0, t, nk_rgb_factor(background->data.color, style->color_factor));
+            float thickness = NK_MAX(1.0f, (selector->w - cursors->w) * 0.5f);
+            nk_stroke_rect(out, nk_shrink_rect(*selector, thickness * 0.5f), 0, thickness, nk_rgb_factor(background->data.color, style->color_factor));
         }
     } else nk_draw_image(out, *selector, &background->data.image, nk_rgb_factor(nk_white, style->color_factor));
     if (active) {
         if (cursor->type == NK_STYLE_ITEM_IMAGE)
             nk_draw_image(out, *cursors, &cursor->data.image, nk_rgb_factor(nk_white, style->color_factor));
-        else nk_fill_rect(out, *cursors, 0, cursor->data.color);
+        else nk_fill_rect(out, *cursors, 0, nk_rgb_factor(cursor->data.color, style->color_factor));
     }
 }
 NK_LIB void
@@ -25992,14 +25992,14 @@ nk_draw_option(struct nk_command_buffer *out,
             nk_fill_circle(out, *selector, nk_rgb_factor(style->border_color, style->color_factor));
             nk_fill_circle(out, nk_shrink_rect(*selector, style->border), nk_rgb_factor(background->data.color, style->color_factor));
         } else {
-            float t = NK_MAX(1.0f, style->padding.x);
-            nk_stroke_circle(out, nk_shrink_rect(*selector, t * 0.5f), t, nk_rgb_factor(background->data.color, style->color_factor));
+            float thickness = NK_MAX(1.0f, (selector->w - cursors->w) * 0.5f);
+            nk_stroke_circle(out, nk_shrink_rect(*selector, thickness * 0.5f), thickness, nk_rgb_factor(background->data.color, style->color_factor));
         }
     } else nk_draw_image(out, *selector, &background->data.image, nk_rgb_factor(nk_white, style->color_factor));
     if (active) {
         if (cursor->type == NK_STYLE_ITEM_IMAGE)
             nk_draw_image(out, *cursors, &cursor->data.image, nk_rgb_factor(nk_white, style->color_factor));
-        else nk_fill_circle(out, *cursors, cursor->data.color);
+        else nk_fill_circle(out, *cursors, nk_rgb_factor(cursor->data.color, style->color_factor));
     }
 }
 NK_LIB nk_bool
