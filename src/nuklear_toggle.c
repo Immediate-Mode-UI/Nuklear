@@ -59,8 +59,12 @@ nk_draw_checkbox(struct nk_command_buffer *out,
             nk_fill_rect(out, *selector, 0, nk_rgb_factor(style->border_color, style->color_factor));
             nk_fill_rect(out, nk_shrink_rect(*selector, style->border), 0, nk_rgb_factor(background->data.color, style->color_factor));
         } else {
-            float thickness = NK_MAX(1.0f, (selector->w - cursors->w) * 0.5f);
-            nk_stroke_rect(out, nk_shrink_rect(*selector, thickness * 0.5f), 0, thickness, nk_rgb_factor(background->data.color, style->color_factor));
+            const struct nk_color color = nk_rgb_factor(background->data.color, style->color_factor);
+            const float thickness = NK_MAX(1.0f, (selector->w - cursors->w) * 0.5f);
+            nk_fill_rect(out, nk_rect(selector->x, selector->y, selector->w, thickness), 0, color);
+            nk_fill_rect(out, nk_rect(selector->x, selector->y + selector->h - thickness, selector->w, thickness), 0, color);
+            nk_fill_rect(out, nk_rect(selector->x, selector->y + thickness, thickness, selector->h - 2 * thickness), 0, color);
+            nk_fill_rect(out, nk_rect(selector->x + selector->w - thickness, selector->y + thickness, thickness, selector->h - 2 * thickness), 0, color);
         }
     } else nk_draw_image(out, *selector, &background->data.image, nk_rgb_factor(nk_white, style->color_factor));
     if (active) {
