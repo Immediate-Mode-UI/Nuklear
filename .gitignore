@@ -1,4 +1,5 @@
 demo/*/*/demo
+demo/*/*/bin/*
 demo/*/bin/*
 example/bin/*
 /doc
