@@ -5026,6 +5026,15 @@ struct nk_style_link {
     float disabled_factor;
 };
 
+/* FIXME: For most of those nk_style_* structs, the text_background was either:
+ * missing, ignored, inherited from an outer widget, or hardcoded to zero...
+ * These never worked in practice and Nuklear does not read them at the moment.
+ * In order to fix this, grep for '[.>]background *=' and figure out how to
+ * unify text background handling while also honouring color_factor_background.
+ * For full context, see: https://github.com/Immediate-Mode-UI/Nuklear/pull/1006
+ * (note that text background was a dead code in the past, so this may not be
+ *  as straightforward to fix as you may think, as it could reveal bugs) */
+
 struct nk_style_button {
     /* background */
     struct nk_style_item normal;

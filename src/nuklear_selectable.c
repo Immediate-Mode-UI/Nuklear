@@ -55,7 +55,7 @@ nk_draw_selectable(struct nk_command_buffer *out,
             nk_draw_nine_slice(out, *bounds, &background->data.slice, nk_rgb_factor(nk_white, style->color_factor));
             break;
         case NK_STYLE_ITEM_COLOR:
-            text.background = background->data.color;
+            text.background = nk_rgba(0, 0, 0, 0);
             nk_fill_rect(out, *bounds, style->rounding, background->data.color);
             break;
     }
