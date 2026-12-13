@@ -20735,8 +20735,10 @@ nk_panel_end(struct nk_context *ctx)
             scroll.h = layout->bounds.h;
             /* No footer: this column's bottom is the grip, so the track stops
                where it did when that row was reserved. SCALE_LEFT keeps the
-               full height; its grip sits on the content, not in this column. */
-            if (in && (layout->flags & NK_WINDOW_SCALABLE) &&
+               full height; its grip sits on the content, not in this column.
+               Do this even when the window is read-only: auto-hide shows the
+               bar again before the window is hovered, and the size must match. */
+            if ((layout->flags & NK_WINDOW_SCALABLE) &&
                 !(layout->flags & NK_WINDOW_SCALE_LEFT) &&
                 layout->footer_height < scrollbar_size.y)
                 scroll.h = NK_MAX(0, scroll.h - (scrollbar_size.y - layout->footer_height));
@@ -20759,6 +20761,28 @@ nk_panel_end(struct nk_context *ctx)
             scroll.y = layout->bounds.y + layout->bounds.h;
             scroll.w = layout->bounds.w;
             scroll.h = scrollbar_size.y;
+            /* The grip is one end of this row. Keep the track off that end,
+               or the bar takes the resize press. Same layout when the window
+               is read-only, so auto-hide does not restore the unshifted track. */
+            if (layout->flags & NK_WINDOW_SCALABLE) {
+                int no_vertical = (layout->flags & NK_WINDOW_NO_SCROLLBAR_VERTICAL) != 0;
+                struct nk_rect grip = nk_panel_scaler_rect(layout, scrollbar_size, panel_padding.x);
+                if (layout->flags & NK_WINDOW_SCALE_LEFT) {
+                    float cut = (grip.x + grip.w) - scroll.x;
+                    if (cut > 0) {
+                        scroll.x += cut;
+                        scroll.w = NK_MAX(0, scroll.w - cut);
+                    }
+                    /* The left end of the row is the grip, so the track uses the
+                       corner under the vertical bar instead of leaving it empty. */
+                    if (!no_vertical)
+                        scroll.w += panel_padding.x + scrollbar_size.x;
+                } else if (no_vertical) {
+                    float cut = (scroll.x + scroll.w) - grip.x;
+                    if (cut > 0)
+                        scroll.w = NK_MAX(0, scroll.w - cut);
+                }
+            }
 
             scroll_offset = (float)*layout->offset_x;
             scroll_target = (float)(int)(layout->max_x - scroll.x);
@@ -20798,32 +20822,32 @@ nk_panel_end(struct nk_context *ctx)
     /* scaler */
     if ((layout->flags & NK_WINDOW_SCALABLE) && !(layout->flags & NK_WINDOW_MINIMIZED))
     {
-        /* Grip claim sets ROM, which cleared `in`. The grip still needs the press.
-           Popup ROM does not set REMOVE_ROM on the window, so it stays blocked. */
+        /* Draw the grip even when this window is read-only. The track is cut
+           to fit it, and auto-hide can show that track before the window is
+           hovered. Grip claim sets ROM, which cleared `in`; that grip still
+           needs the press. Popup ROM does not set REMOVE_ROM on the window. */
         struct nk_input *scaler_in = in;
-        struct nk_rect scaler;
+        struct nk_rect scaler = nk_panel_scaler_rect(layout, scrollbar_size, panel_padding.x);
         if (!scaler_in && (window->flags & NK_WINDOW_ROM) &&
             (window->flags & NK_WINDOW_REMOVE_ROM) &&
             !(layout->flags & NK_WINDOW_NO_INPUT))
             scaler_in = &ctx->input;
+
+        {const struct nk_style_item *item = &style->window.scaler;
+        if (item->type == NK_STYLE_ITEM_IMAGE)
+            nk_draw_image(out, scaler, &item->data.image, nk_white);
+        else {
+            if (layout->flags & NK_WINDOW_SCALE_LEFT) {
+                nk_fill_triangle(out, scaler.x, scaler.y, scaler.x,
+                    scaler.y + scaler.h, scaler.x + scaler.w,
+                    scaler.y + scaler.h, item->data.color);
+            } else {
+                nk_fill_triangle(out, scaler.x + scaler.w, scaler.y, scaler.x + scaler.w,
+                    scaler.y + scaler.h, scaler.x, scaler.y + scaler.h, item->data.color);
+            }
+        }}
+
         if (scaler_in) {
-            scaler = nk_panel_scaler_rect(layout, scrollbar_size, panel_padding.x);
-
-            /* draw scaler */
-            {const struct nk_style_item *item = &style->window.scaler;
-            if (item->type == NK_STYLE_ITEM_IMAGE)
-                nk_draw_image(out, scaler, &item->data.image, nk_white);
-            else {
-                if (layout->flags & NK_WINDOW_SCALE_LEFT) {
-                    nk_fill_triangle(out, scaler.x, scaler.y, scaler.x,
-                        scaler.y + scaler.h, scaler.x + scaler.w,
-                        scaler.y + scaler.h, item->data.color);
-                } else {
-                    nk_fill_triangle(out, scaler.x + scaler.w, scaler.y, scaler.x + scaler.w,
-                        scaler.y + scaler.h, scaler.x, scaler.y + scaler.h, item->data.color);
-                }
-            }}
-
             /* do window scaling */
             if (!(window->flags & NK_WINDOW_ROM) || (window->flags & NK_WINDOW_REMOVE_ROM)) {
                 struct nk_vec2 window_size = style->window.min_size;
