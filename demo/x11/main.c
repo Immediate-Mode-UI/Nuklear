@@ -16,12 +16,13 @@
 #define NK_INCLUDE_DEFAULT_ALLOCATOR
 #define NK_IMPLEMENTATION
 #define NK_XLIB_IMPLEMENTATION
+#define NK_XLIB_INCLUDE_STB_IMAGE
 #include "../../nuklear.h"
 #include "nuklear_xlib.h"
 
 #define DTIME           20
-#define WINDOW_WIDTH    800
-#define WINDOW_HEIGHT   600
+#define WINDOW_WIDTH    1200
+#define WINDOW_HEIGHT   800
 
 typedef struct XWindow XWindow;
 struct XWindow {
@@ -81,6 +82,7 @@ sleep_for(long t)
 /*#define INCLUDE_CALCULATOR */
 /*#define INCLUDE_CANVAS */
 #define INCLUDE_OVERVIEW
+#define INCLUDE_IMAGE
 /*#define INCLUDE_CONFIGURATOR */
 /*#define INCLUDE_NODE_EDITOR */
 
@@ -90,6 +92,7 @@ sleep_for(long t)
   #define INCLUDE_CANVAS
   #define INCLUDE_OVERVIEW
   #define INCLUDE_CONFIGURATOR
+  #define INCLUDE_IMAGE
   #define INCLUDE_NODE_EDITOR
 #endif
 
@@ -107,6 +110,12 @@ sleep_for(long t)
 #endif
 #ifdef INCLUDE_CONFIGURATOR
   #include "../../demo/common/style_configurator.c"
+#endif
+#ifdef INCLUDE_IMAGE
+  #define NO_TILING
+  #define load_image nk_xsurf_load_image_from_file
+  #define create_nk_image(img) (img)
+  #include "../../demo/common/image.c"
 #endif
 #ifdef INCLUDE_NODE_EDITOR
   #include "../../demo/common/node_editor.c"
@@ -223,6 +232,9 @@ main(void)
         #endif
         #ifdef INCLUDE_NODE_EDITOR
           node_editor(ctx);
+        #endif
+        #ifdef INCLUDE_IMAGE
+          image_demo(ctx);
         #endif
         /* ----------------------------------------- */
 
