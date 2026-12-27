@@ -175,6 +175,8 @@ nk_sdl_handle_key(struct nk_sdl_app *app, const SDL_KeyboardEvent *key)
     switch (key->key) {
         case SDLK_RSHIFT: /* RSHIFT & LSHIFT share same routine */
         case SDLK_LSHIFT:    nk_input_key(ctx, NK_KEY_SHIFT, down); break;
+        case SDLK_RCTRL:
+        case SDLK_LCTRL:     nk_input_key(ctx, NK_KEY_CTRL, down); break;
         case SDLK_DELETE:    nk_input_key(ctx, NK_KEY_DEL, down); break;
         case SDLK_KP_ENTER:
         case SDLK_RETURN:    nk_input_key(ctx, NK_KEY_ENTER, down); break;
