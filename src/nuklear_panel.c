@@ -348,14 +348,18 @@ nk_panel_begin(struct nk_context *ctx, const char *title, enum nk_panel_type pan
     layout->clip = clip;}
 
     /* The grip overlaps the content. Claim the press before widgets run, or the
-       control under the triangle takes it. REMOVE_ROM clears this in nk_panel_end. */
+       control under the triangle takes it. Hold the claim through the release
+       frame too: with NK_BUTTON_TRIGGER_ON_RELEASE that is the frame a button
+       fires on. REMOVE_ROM clears this in nk_panel_end. */
     if ((layout->flags & NK_WINDOW_SCALABLE) && in &&
         !(layout->flags & NK_WINDOW_MINIMIZED) && !(win->flags & NK_WINDOW_ROM))
     {
         struct nk_rect scaler = nk_panel_scaler_rect(layout, scrollbar_size, panel_padding.x);
         if (NK_INTERSECT(scaler.x, scaler.y, scaler.w, scaler.h,
                 layout->bounds.x, layout->bounds.y, layout->bounds.w, layout->bounds.h) &&
-            nk_input_has_mouse_click_down_in_rect(in, NK_BUTTON_LEFT, scaler, nk_true))
+            nk_input_has_mouse_click_in_rect(in, NK_BUTTON_LEFT, scaler) &&
+            (nk_input_is_mouse_down(in, NK_BUTTON_LEFT) ||
+             nk_input_is_mouse_released(in, NK_BUTTON_LEFT)))
         {
             layout->flags |= NK_WINDOW_ROM|NK_WINDOW_REMOVE_ROM;
             win->flags |= NK_WINDOW_ROM|NK_WINDOW_REMOVE_ROM;
@@ -509,7 +513,8 @@ nk_panel_end(struct nk_context *ctx)
             scroll_offset = (float)*layout->offset_y;
             scroll_step = scroll.h * 0.10f;
             scroll_inc = scroll.h * 0.01f;
-            scroll_target = (float)(int)(layout->at_y - scroll.y);
+            scroll_target = (float)(int)(layout->at_y - scroll.y -
+                (layout->bounds.h - scroll.h));
             scroll_offset = nk_do_scrollbarv(&state, out, scroll, scroll_has_scrolling,
                 scroll_offset, scroll_target, scroll_step, scroll_inc,
                 &ctx->style.scrollv, in, style->font);
@@ -548,7 +553,8 @@ nk_panel_end(struct nk_context *ctx)
             }
 
             scroll_offset = (float)*layout->offset_x;
-            scroll_target = (float)(int)(layout->max_x - scroll.x);
+            scroll_target = (float)(int)(layout->max_x - layout->bounds.x -
+                (layout->bounds.w - scroll.w));
             scroll_step = layout->max_x * 0.05f;
             scroll_inc = layout->max_x * 0.005f;
             scroll_offset = nk_do_scrollbarh(&state, out, scroll, scroll_has_scrolling,
