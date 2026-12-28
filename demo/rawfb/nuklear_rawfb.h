@@ -420,75 +420,16 @@ nk_rawfb_stroke_arc(const struct rawfb_context *rawfb,
 }
 
 static void
-nk_rawfb_fill_arc(const struct rawfb_context *rawfb, short x0, short y0,
-    short w, short h, const short s, const rawfb_color col)
-{
-    /* Bresenham's ellipses - modified to fill one quarter */
-    const int a2 = (w * w) / 4;
-    const int b2 = (h * h) / 4;
-    const int fa2 = 4 * a2, fb2 = 4 * b2;
-    int x, y, sigma;
-    struct nk_vec2i pnts[3];
-    if (w < 1 || h < 1) return;
-    if (s != 0 && s != 90 && s != 180 && s != 270)
-        return;
-
-    /* Convert upper left to center */
-    h = (h + 1) / 2;
-    w = (w + 1) / 2;
-    x0 += w;
-    y0 += h;
-
-    pnts[0].x = x0;
-    pnts[0].y = y0;
-    pnts[2].x = x0;
-    pnts[2].y = y0;
-
-    /* First half */
-    for (x = 0, y = h, sigma = 2*b2+a2*(1-2*h); b2*x <= a2*y; x++) {
-        if (s == 180) {
-            pnts[1].x = x0 + x; pnts[1].y = y0 + y;
-        } else if (s == 270) {
-            pnts[1].x = x0 - x; pnts[1].y = y0 + y;
-        } else if (s == 0) {
-            pnts[1].x = x0 + x; pnts[1].y = y0 - y;
-        } else if (s == 90) {
-            pnts[1].x = x0 - x; pnts[1].y = y0 - y;
-        }
-        nk_rawfb_fill_polygon(rawfb, pnts, 3, col);
-        pnts[2] = pnts[1];
-        if (sigma >= 0) {
-            sigma += fa2 * (1 - y);
-            y--;
-        } sigma += b2 * ((4 * x) + 6);
-    }
-
-    /* Second half */
-    for (x = w, y = 0, sigma = 2*a2+b2*(1-2*w); a2*y <= b2*x; y++) {
-        if (s == 180) {
-            pnts[1].x = x0 + x; pnts[1].y = y0 + y;
-        } else if (s == 270) {
-            pnts[1].x = x0 - x; pnts[1].y = y0 + y;
-        } else if (s == 0) {
-            pnts[1].x = x0 + x; pnts[1].y = y0 - y;
-        } else if (s == 90) {
-            pnts[1].x = x0 - x; pnts[1].y = y0 - y;
-        }
-        nk_rawfb_fill_polygon(rawfb, pnts, 3, col);
-        pnts[2] = pnts[1];
-        if (sigma >= 0) {
-            sigma += fb2 * (1 - x);
-            x--;
-        } sigma += a2 * ((4 * y) + 6);
-    }
-}
-
-static void
 nk_rawfb_stroke_rect(const struct rawfb_context *rawfb,
-    const short x, const short y, const short w, const short h,
-    const short r, const short line_thickness, const rawfb_color col)
+    const short x, const short y, short w, short h,
+    short r, const short line_thickness, const rawfb_color col)
 {
-    if (r == 0) {
+    /* Lines are one pixel wide, so the far edges belong at w - 1 and h - 1.
+     * At w and h they fall outside the rectangle and get clipped. */
+    w = (short)MAX(w - 1, 0);
+    h = (short)MAX(h - 1, 0);
+    r = (short)MIN(r, MIN(w, h) / 2);
+    if (r <= 0) {
         nk_rawfb_stroke_line(rawfb, x, y, x + w, y, line_thickness, col);
         nk_rawfb_stroke_line(rawfb, x, y + h, x + w, y + h, line_thickness, col);
         nk_rawfb_stroke_line(rawfb, x, y, x, y + h, line_thickness, col);
@@ -518,57 +459,43 @@ nk_rawfb_stroke_rect(const struct rawfb_context *rawfb,
 static void
 nk_rawfb_fill_rect(const struct rawfb_context *rawfb,
     const short x, const short y, const short w, const short h,
-    const short r, const rawfb_color col)
+    short r, const rawfb_color col)
 {
     int i;
-    if (r == 0) {
+    r = (short)MIN(r, (MIN(w, h) - 1) / 2);
+    if (r <= 0) {
         for (i = 0; i < h; i++)
             nk_rawfb_stroke_line(rawfb, x, y + i, x + w, y + i, 1, col);
     } else {
-        const short xc = x + r;
-        const short yc = y + r;
-        const short wc = (short)(w - 2 * r);
-        const short hc = (short)(h - 2 * r);
+        /* Fill up to the outline nk_rawfb_stroke_rect draws, corner for corner,
+         * so the fill never shows outside a border drawn on top of it. */
+        const short xl = x + r;         /* corner centres */
+        const short xr = x + w - 1 - r;
+        const short yt = y + r;
+        const short yb = y + h - 1 - r;
+        const int r2 = r * r;
+        int dx, dy, sigma;
 
-        struct nk_vec2i pnts[12];
-        pnts[0].x = x;
-        pnts[0].y = yc;
-        pnts[1].x = xc;
-        pnts[1].y = yc;
-        pnts[2].x = xc;
-        pnts[2].y = y;
+        for (i = yt; i <= yb; i++)
+            nk_rawfb_stroke_line(rawfb, x, i, x + w, i, 1, col);
 
-        pnts[3].x = xc + wc;
-        pnts[3].y = y;
-        pnts[4].x = xc + wc;
-        pnts[4].y = yc;
-        pnts[5].x = x + w;
-        pnts[5].y = yc;
-
-        pnts[6].x = x + w;
-        pnts[6].y = yc + hc;
-        pnts[7].x = xc + wc;
-        pnts[7].y = yc + hc;
-        pnts[8].x = xc + wc;
-        pnts[8].y = y + h;
-
-        pnts[9].x = xc;
-        pnts[9].y = y + h;
-        pnts[10].x = xc;
-        pnts[10].y = yc + hc;
-        pnts[11].x = x;
-        pnts[11].y = yc + hc;
-
-        nk_rawfb_fill_polygon(rawfb, pnts, 12, col);
-
-        nk_rawfb_fill_arc(rawfb, xc + wc - r, y,
-                (unsigned)r*2, (unsigned)r*2, 0 , col);
-        nk_rawfb_fill_arc(rawfb, x, y,
-                (unsigned)r*2, (unsigned)r*2, 90 , col);
-        nk_rawfb_fill_arc(rawfb, x, yc + hc - r,
-                (unsigned)r*2, (unsigned)r*2, 270 , col);
-        nk_rawfb_fill_arc(rawfb, xc + wc - r, yc + hc - r,
-                (unsigned)r*2, (unsigned)r*2, 180 , col);
+        /* Bresenham's circle, stepped like nk_rawfb_stroke_arc */
+        for (dx = 0, dy = r, sigma = 2*r2+r2*(1-2*r); dx <= dy; dx++) {
+            nk_rawfb_stroke_line(rawfb, xl - dx, yt - dy, xr + dx + 1, yt - dy, 1, col);
+            nk_rawfb_stroke_line(rawfb, xl - dx, yb + dy, xr + dx + 1, yb + dy, 1, col);
+            if (sigma >= 0) {
+                sigma += 4 * r2 * (1 - dy);
+                dy--;
+            } sigma += r2 * ((4 * dx) + 6);
+        }
+        for (dx = r, dy = 0, sigma = 2*r2+r2*(1-2*r); dy <= dx; dy++) {
+            nk_rawfb_stroke_line(rawfb, xl - dx, yt - dy, xr + dx + 1, yt - dy, 1, col);
+            nk_rawfb_stroke_line(rawfb, xl - dx, yb + dy, xr + dx + 1, yb + dy, 1, col);
+            if (sigma >= 0) {
+                sigma += 4 * r2 * (1 - dx);
+                dx--;
+            } sigma += r2 * ((4 * dy) + 6);
+        }
     }
 }
 
