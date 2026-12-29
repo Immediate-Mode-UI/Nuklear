@@ -829,7 +829,8 @@ nk_decompress(unsigned char *output, unsigned char *i, unsigned int length)
 NK_INTERN unsigned int
 nk_decode_85_byte(char c)
 {
-    return (unsigned int)((c >= '\\') ? c-36 : c-35);
+    unsigned char uc = (unsigned char)c;
+    return (unsigned int)((uc >= (unsigned char)'\\') ? uc-36 : uc-35);
 }
 NK_INTERN void
 nk_decode_85(unsigned char* dst, const unsigned char* src)
