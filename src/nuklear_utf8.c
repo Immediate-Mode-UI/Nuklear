@@ -16,8 +16,8 @@ nk_utf_validate(nk_rune *u, int i)
 {
     NK_ASSERT(u);
     if (!u) return 0;
-    if (!NK_BETWEEN(*u, nk_utfmin[i], nk_utfmax[i]) ||
-         NK_BETWEEN(*u, 0xD800, 0xDFFF))
+    if (*u < nk_utfmin[i] || *u > nk_utfmax[i] ||
+        (*u >= 0xD800 && *u <= 0xDFFF))
             *u = NK_UTF_INVALID;
     for (i = 1; *u > nk_utfmax[i]; ++i);
     return i;
