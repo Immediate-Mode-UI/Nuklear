@@ -27,9 +27,12 @@ nk_rgb_factor(struct nk_color col, float factor)
 {
     if (factor == 1.0f)
         return col;
-    col.r = (nk_byte)(col.r * factor);
-    col.g = (nk_byte)(col.g * factor);
-    col.b = (nk_byte)(col.b * factor);
+    float r = col.r * factor;
+    float g = col.g * factor;
+    float b = col.b * factor;
+    col.r = (nk_byte)((r >= 0.0f && r <= 255.0f) ? r : (r > 255.0f ? 255.0f : 0.0f));
+    col.g = (nk_byte)((g >= 0.0f && g <= 255.0f) ? g : (g > 255.0f ? 255.0f : 0.0f));
+    col.b = (nk_byte)((b >= 0.0f && b <= 255.0f) ? b : (b > 255.0f ? 255.0f : 0.0f));
     return col;
 }
 NK_API struct nk_color

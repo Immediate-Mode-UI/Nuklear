@@ -362,7 +362,10 @@ nk_draw_vertex_element(void *dst, const float *values, int value_count,
             attribute = (void*)((char*)attribute + sizeof(value));
         } break;
         case NK_FORMAT_SINT: {
-            nk_int value = (nk_int)NK_CLAMP((float)NK_SINT_MIN, values[value_index], (float)NK_SINT_MAX);
+            float v = values[value_index];
+            nk_int value = (v >= (float)NK_SINT_MIN && v < 2147483648.0f)
+                ? (nk_int)v
+                : (v >= 2147483648.0f ? NK_SINT_MAX : (v < (float)NK_SINT_MIN ? NK_SINT_MIN : 0));
             NK_MEMCPY(attribute, &value, sizeof(value));
             attribute = (void*)((char*)attribute + sizeof(nk_int));
         } break;
@@ -377,7 +380,10 @@ nk_draw_vertex_element(void *dst, const float *values, int value_count,
             attribute = (void*)((char*)attribute + sizeof(value));
             } break;
         case NK_FORMAT_UINT: {
-            nk_uint value = (nk_uint)NK_CLAMP((float)NK_UINT_MIN, values[value_index], (float)NK_UINT_MAX);
+            float v = values[value_index];
+            nk_uint value = (v >= 0.0f && v < 4294967296.0f)
+                ? (nk_uint)v
+                : (v >= 4294967296.0f ? NK_UINT_MAX : 0u);
             NK_MEMCPY(attribute, &value, sizeof(value));
             attribute = (void*)((char*)attribute + sizeof(nk_uint));
         } break;
