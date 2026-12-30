@@ -91,7 +91,7 @@ nk_edit_draw_text(struct nk_command_buffer *out,
 
     struct nk_text txt;
     txt.padding = nk_vec2(0,0);
-    txt.background = background;
+    txt.background = nk_rgba(0, 0, 0, 0);
     txt.text = foreground;
 
     foreground = nk_rgb_factor(foreground, style->color_factor);
@@ -635,7 +635,7 @@ nk_do_edit(nk_flags *state, struct nk_command_buffer *out,
                 label.h = row_height;
 
                 txt.padding = nk_vec2(0,0);
-                txt.background = cursor_color;;
+                txt.background = nk_rgba(0, 0, 0, 0);
                 txt.text = cursor_text_color;
                 nk_fill_rect(out, label, 0, cursor_color);
                 nk_widget_text(out, label, cursor_ptr, glyph_len, &txt, NK_TEXT_LEFT, font);

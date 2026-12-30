@@ -34,7 +34,7 @@ nk_draw_symbol(struct nk_command_buffer *out, enum nk_symbol_type type,
             (type == NK_SYMBOL_PLUS) ? "+": "-";
         struct nk_text text;
         text.padding = nk_vec2(0,0);
-        text.background = background;
+        text.background = nk_rgba(0, 0, 0, 0);
         text.text = foreground;
         nk_widget_text(out, content, character, 1, &text, NK_TEXT_CENTERED, font);
     } break;
@@ -226,8 +226,8 @@ nk_draw_button_text(struct nk_command_buffer *out,
 
     /* select correct colors/images */
     if (background->type == NK_STYLE_ITEM_COLOR)
-        text.background = background->data.color;
-    else text.background = style->text_background;
+        text.background = nk_rgba(0, 0, 0, 0);
+    else text.background = nk_rgba(0, 0, 0, 0);
     if (state & NK_WIDGET_STATE_HOVER)
         text.text = style->text_hover;
     else if (state & NK_WIDGET_STATE_ACTIVED)
@@ -358,8 +358,8 @@ nk_draw_button_text_symbol(struct nk_command_buffer *out,
     /* select correct background colors/images */
     background = nk_draw_button(out, bounds, state, style);
     if (background->type == NK_STYLE_ITEM_COLOR)
-        text.background = background->data.color;
-    else text.background = style->text_background;
+        text.background = nk_rgba(0, 0, 0, 0);
+    else text.background = nk_rgba(0, 0, 0, 0);
 
     /* select correct text colors */
     if (state & NK_WIDGET_STATE_HOVER) {
@@ -424,8 +424,8 @@ nk_draw_button_text_image(struct nk_command_buffer *out,
 
     /* select correct colors */
     if (background->type == NK_STYLE_ITEM_COLOR)
-        text.background = background->data.color;
-    else text.background = style->text_background;
+        text.background = nk_rgba(0, 0, 0, 0);
+    else text.background = nk_rgba(0, 0, 0, 0);
     if (state & NK_WIDGET_STATE_HOVER)
         text.text = style->text_hover;
     else if (state & NK_WIDGET_STATE_ACTIVED)

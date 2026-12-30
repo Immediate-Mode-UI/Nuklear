@@ -336,19 +336,48 @@ overview(struct nk_context *ctx)
 
             if (nk_tree_push(ctx, NK_TREE_NODE, "Inactive", NK_MINIMIZED))
             {
-                static nk_bool inactive = 1;
+                static nk_bool inactive = nk_true;
+                static nk_bool checkbox = nk_false;
+                static nk_bool selectable = nk_true;
+                static int option = 0;
+                static int int_slider = 5;
+                static int int_knob = 5;
+                static int property_int = 10;
+                static int combo_val = 0;
+                static const char *combo_str[] = {"combo0","combo1"};
+                static nk_size prog_value = 40;
+                static char edit[] = {'e','d','i','t','\0'};
+
                 nk_layout_row_dynamic(ctx, 30, 1);
                 nk_checkbox_label(ctx, "Inactive", &inactive);
 
-                nk_layout_row_static(ctx, 30, 80, 1);
+                nk_layout_row_static(ctx, 20, 200, 1);
                 if (inactive) {
                     nk_widget_disable_begin(ctx);
                 }
 
                 if (nk_button_label(ctx, "button"))
                     fprintf(stdout, "button pressed\n");
+                nk_label(ctx, "label", 0);
+                nk_label_colored(ctx, "label colored", 0, nk_rgb(0,0,255));
+                if (nk_link_label(ctx, "link", 0))
+                    fprintf(stdout, "link pressed\n");
+                nk_checkbox_label(ctx, "checkbox", &checkbox);
+                option = nk_option_label(ctx, "option0", option == 0) ? 0 : option;
+                option = nk_option_label(ctx, "option1", option == 1) ? 1 : option;
+                nk_slider_int(ctx, 0, &int_slider, 10, 1);
+                nk_progress(ctx, &prog_value, 100, NK_MODIFIABLE);
+                nk_knob_int(ctx, 0, &int_knob, 10, 1, NK_DOWN, 60.0f);
+                nk_property_int(ctx, "property", 0, &property_int, 100, 1, 1);
+                nk_selectable_label(ctx, "selectable", NK_TEXT_LEFT, &selectable);
+                combo_val = nk_combo(ctx, combo_str, NK_LEN(combo_str), combo_val, 25, nk_vec2(200,200));
+                nk_edit_string_zero_terminated(ctx, NK_EDIT_SIMPLE, edit, sizeof(edit), nk_filter_default);
+                if (nk_tree_push(ctx, NK_TREE_TAB, "tree tab", NK_MINIMIZED)) nk_tree_pop(ctx);
+                if (nk_tree_push(ctx, NK_TREE_NODE, "tree node", NK_MINIMIZED)) nk_tree_pop(ctx);
 
-                nk_widget_disable_end(ctx);
+                if (inactive) {
+                    nk_widget_disable_end(ctx);
+                }
 
                 nk_tree_pop(ctx);
             }
