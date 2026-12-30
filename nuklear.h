@@ -23924,6 +23924,16 @@ nk_list_view_begin(struct nk_context *ctx, struct nk_list_view *view,
     style = &ctx->style;
     item_spacing = style->window.spacing;
     row_height += NK_MAX(0, (int)item_spacing.y);
+    if (row_height <= 0) {
+        view->begin = 0;
+        view->end = 0;
+        view->count = 0;
+        view->total_height = 0;
+        view->ctx = 0;
+        view->scroll_pointer = 0;
+        view->scroll_value = 0;
+        return 0;
+    }
 
     /* find persistent list view scrollbar offset */
     title_len = (int)nk_strlen(title);
