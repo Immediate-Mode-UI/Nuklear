@@ -827,10 +827,9 @@ nk_decompress(unsigned char *output, unsigned char *i, unsigned int length)
     }
 }
 NK_INTERN unsigned int
-nk_decode_85_byte(char c)
+nk_decode_85_byte(unsigned char c)
 {
-    unsigned char uc = (unsigned char)c;
-    return (unsigned int)((uc >= (unsigned char)'\\') ? uc-36 : uc-35);
+    return (unsigned int)((c >= (unsigned char)'\\') ? c-36 : c-35);
 }
 NK_INTERN void
 nk_decode_85(unsigned char* dst, const unsigned char* src)
@@ -838,11 +837,11 @@ nk_decode_85(unsigned char* dst, const unsigned char* src)
     while (*src)
     {
         unsigned int tmp =
-            nk_decode_85_byte((char)src[0]) +
-            85 * (nk_decode_85_byte((char)src[1]) +
-            85 * (nk_decode_85_byte((char)src[2]) +
-            85 * (nk_decode_85_byte((char)src[3]) +
-            85 * nk_decode_85_byte((char)src[4]))));
+            nk_decode_85_byte(src[0]) +
+            85 * (nk_decode_85_byte(src[1]) +
+            85 * (nk_decode_85_byte(src[2]) +
+            85 * (nk_decode_85_byte(src[3]) +
+            85 * nk_decode_85_byte(src[4]))));
 
         /* we can't assume little-endianess. */
         dst[0] = (unsigned char)((tmp >> 0) & 0xFF);
