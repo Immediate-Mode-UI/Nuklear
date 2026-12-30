@@ -386,6 +386,8 @@ nk_sfml_handle_event(sf::Event* evt)
             nk_input_key(ctx, NK_KEY_ALT, down);
         else if(key == sf::Keyboard::RShift || key == sf::Keyboard::LShift)
             nk_input_key(ctx, NK_KEY_SHIFT, down);
+        else if(key == sf::Keyboard::RControl || key == sf::Keyboard::LControl)
+            nk_input_key(ctx, NK_KEY_CTRL, down);
         else if(key == sf::Keyboard::Delete)
             nk_input_key(ctx, NK_KEY_DEL, down);
         else if(key == sf::Keyboard::Enter)

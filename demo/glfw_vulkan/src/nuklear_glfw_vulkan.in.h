@@ -1086,6 +1086,9 @@ NK_API void nk_glfw3_new_frame(void) {
     nk_input_key(ctx, NK_KEY_SHIFT,
                  glfwGetKey(win, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS ||
                      glfwGetKey(win, GLFW_KEY_RIGHT_SHIFT) == GLFW_PRESS);
+    nk_input_key(ctx, NK_KEY_CTRL,
+                 glfwGetKey(win, GLFW_KEY_LEFT_CONTROL) == GLFW_PRESS ||
+                     glfwGetKey(win, GLFW_KEY_RIGHT_CONTROL) == GLFW_PRESS);
 
     if (glfwGetKey(win, GLFW_KEY_LEFT_CONTROL) == GLFW_PRESS ||
         glfwGetKey(win, GLFW_KEY_RIGHT_CONTROL) == GLFW_PRESS) {
