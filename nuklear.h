@@ -7078,21 +7078,10 @@ nk_strtoi(const char *str, char **endptr)
     }
     while (*p && *p >= '0' && *p <= '9') {
         int digit = (int)(*p - '0');
-        if (neg > 0) {
-            if (value > (NK_SINT_MAX - digit) / 10) {
-                value = NK_SINT_MAX;
-                do { p++; } while (*p >= '0' && *p <= '9');
-                break;
-            }
-        } else {
-            if (value > NK_SINT_MAX / 10 ||
-                (value == NK_SINT_MAX / 10 && digit >= (NK_SINT_MAX % 10 + 1))) {
-                p++;
-                while (*p >= '0' && *p <= '9') p++;
-                if (endptr)
-                    *endptr = (char*)p;
-                return -2147483647-1;
-            }
+        if (value > (NK_SINT_MAX - digit) / 10) {
+            NK_ASSERT(0);
+            value = NK_SINT_MAX;
+            break;
         }
         value = value * 10 + digit;
         p++;
