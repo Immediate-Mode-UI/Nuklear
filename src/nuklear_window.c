@@ -185,7 +185,7 @@ nk_begin_titled(struct nk_context *ctx, const char *name, const char *title,
             ctx->active = win;
     } else {
         /* update window */
-        win->flags &= ~(nk_flags)(NK_WINDOW_PRIVATE-1);
+        win->flags &= ~(nk_flags)((NK_WINDOW_PRIVATE-1) | NK_WINDOW_SCALABLE_Y);
         win->flags |= flags;
         if (!(win->flags & (NK_WINDOW_MOVABLE | NK_WINDOW_SCALABLE)))
             win->bounds = bounds;
