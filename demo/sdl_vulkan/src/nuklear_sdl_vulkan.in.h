@@ -1046,6 +1046,10 @@ NK_API int nk_sdl_handle_event(SDL_Event *evt) {
         case SDLK_LSHIFT:
             nk_input_key(ctx, NK_KEY_SHIFT, down);
             break;
+        case SDLK_RCTRL:
+        case SDLK_LCTRL:
+            nk_input_key(ctx, NK_KEY_CTRL, down);
+            break;
         case SDLK_DELETE:
             nk_input_key(ctx, NK_KEY_DEL, down);
             break;
