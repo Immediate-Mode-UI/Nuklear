@@ -130,6 +130,7 @@ static char* nk_sdl_dtoa(char *str, double d);
 /*#define INCLUDE_CALCULATOR */
 /*#define INCLUDE_CANVAS */
 #define INCLUDE_OVERVIEW
+#define INCLUDE_IMAGE
 /*#define INCLUDE_CONFIGURATOR */
 /*#define INCLUDE_NODE_EDITOR */
 
@@ -139,6 +140,7 @@ static char* nk_sdl_dtoa(char *str, double d);
     #define INCLUDE_CANVAS
     #define INCLUDE_OVERVIEW
     #define INCLUDE_CONFIGURATOR
+    #define INCLUDE_IMAGE
     #define INCLUDE_NODE_EDITOR
 #endif
 
@@ -156,6 +158,13 @@ static char* nk_sdl_dtoa(char *str, double d);
 #endif
 #ifdef INCLUDE_CONFIGURATOR
     #include "../../demo/common/style_configurator.c"
+#endif
+#ifdef INCLUDE_IMAGE
+    static SDL_Renderer* image_renderer;
+    static struct nk_image create_sdl_texture(struct nk_image img);
+    #define create_nk_image create_sdl_texture
+    #define NO_TILING
+    #include "../../demo/common/image.c"
 #endif
 #ifdef INCLUDE_NODE_EDITOR
     #include "../../demo/common/node_editor.c"
@@ -229,6 +238,9 @@ SDL_AppInit(void** appstate, int argc, char* argv[])
 
     ctx = nk_sdl_init(app->window, app->renderer, nk_sdl_allocator());
     app->ctx = ctx;
+#ifdef INCLUDE_IMAGE
+    image_renderer = app->renderer;
+#endif
 
 #if 0
     {
@@ -496,6 +508,9 @@ SDL_AppIterate(void *appstate)
     #ifdef INCLUDE_NODE_EDITOR
         node_editor(ctx);
     #endif
+    #ifdef INCLUDE_IMAGE
+        image_demo(ctx);
+    #endif
     /* ----------------------------------------- */
 
     SDL_SetRenderDrawColorFloat(app->renderer, app->bg.r, app->bg.g, app->bg.b, app->bg.a);
@@ -529,6 +544,21 @@ SDL_AppQuit(void* appstate, SDL_AppResult result)
         SDL_free(app);
     }
 }
+
+#ifdef INCLUDE_IMAGE
+static struct nk_image
+create_sdl_texture(struct nk_image img)
+{
+    SDL_Texture* tex = SDL_CreateTexture(image_renderer, SDL_PIXELFORMAT_ABGR8888,
+                                         SDL_TEXTUREACCESS_STATIC, img.w, img.h);
+    if (!tex || !SDL_UpdateTexture(tex, NULL, img.handle.ptr, img.w * 4)) {
+        SDL_LogError(SDL_LOG_CATEGORY_CUSTOM, "Error creating texture: %s", SDL_GetError());
+        SDL_DestroyTexture(tex);
+        return nk_image_id(0);
+    }
+    return nk_image_type_ptr(tex, img.w, img.h, NK_IMAGE_STRETCH);
+}
+#endif
 
 static char*
 nk_sdl_dtoa(char *str, double d)

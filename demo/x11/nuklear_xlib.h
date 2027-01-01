@@ -72,7 +72,7 @@ NK_API void                 nk_xfont_del(Display *dpy, XFont *font);
 #endif
 
 #ifdef NK_XLIB_INCLUDE_STB_IMAGE
-#include "../../example/stb_image.h"
+#include "../../demo/common/libs/stb_image_c89.h"
 #endif
 
 
