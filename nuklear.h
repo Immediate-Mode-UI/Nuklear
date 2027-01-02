@@ -7161,8 +7161,8 @@ nk_stricmp(const char *s1, const char *s2)
 {
     nk_int c1,c2,d;
     do {
-        c1 = *s1++;
-        c2 = *s2++;
+        c1 = (unsigned char)*s1++;
+        c2 = (unsigned char)*s2++;
         d = c1 - c2;
         while (d) {
             if (c1 <= 'Z' && c1 >= 'A') {
@@ -7184,8 +7184,8 @@ nk_stricmpn(const char *s1, const char *s2, int n)
     int c1,c2,d;
     NK_ASSERT(n >= 0);
     do {
-        c1 = *s1++;
-        c2 = *s2++;
+        c1 = (unsigned char)*s1++;
+        c2 = (unsigned char)*s2++;
         if (!n--) return 0;
 
         d = c1 - c2;
@@ -17780,9 +17780,9 @@ nk_decompress(unsigned char *output, unsigned char *i, unsigned int length)
     }
 }
 NK_INTERN unsigned int
-nk_decode_85_byte(char c)
+nk_decode_85_byte(unsigned char c)
 {
-    return (unsigned int)((c >= '\\') ? c-36 : c-35);
+    return (unsigned int)((c >= (unsigned char)'\\') ? c-36 : c-35);
 }
 NK_INTERN void
 nk_decode_85(unsigned char* dst, const unsigned char* src)
@@ -17790,11 +17790,11 @@ nk_decode_85(unsigned char* dst, const unsigned char* src)
     while (*src)
     {
         unsigned int tmp =
-            nk_decode_85_byte((char)src[0]) +
-            85 * (nk_decode_85_byte((char)src[1]) +
-            85 * (nk_decode_85_byte((char)src[2]) +
-            85 * (nk_decode_85_byte((char)src[3]) +
-            85 * nk_decode_85_byte((char)src[4]))));
+            nk_decode_85_byte(src[0]) +
+            85 * (nk_decode_85_byte(src[1]) +
+            85 * (nk_decode_85_byte(src[2]) +
+            85 * (nk_decode_85_byte(src[3]) +
+            85 * nk_decode_85_byte(src[4]))));
 
         /* we can't assume little-endianess. */
         dst[0] = (unsigned char)((tmp >> 0) & 0xFF);
