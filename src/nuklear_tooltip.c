@@ -20,6 +20,7 @@ nk_tooltip_begin_offset(struct nk_context *ctx, float width, enum nk_tooltip_pos
     struct nk_window *win;
     const struct nk_input *in;
     struct nk_rect bounds;
+    nk_flags was_rom;
     int ret;
 
     NK_ASSERT(ctx);
@@ -107,9 +108,10 @@ nk_tooltip_begin_offset(struct nk_context *ctx, float width, enum nk_tooltip_pos
      * shrinks h when the tooltip cannot fit on the surface at all */
     bounds.h = (screen.h + 0.5f < known_h) ? screen.h : (float)nk_iceilf(nk_null_rect.h);}
 
+    was_rom = win->layout->flags & NK_WINDOW_ROM;
     ret = nk_popup_begin(ctx, NK_POPUP_DYNAMIC,
         "__##Tooltip##__", NK_WINDOW_NO_SCROLLBAR|NK_WINDOW_BORDER, bounds);
-    if (ret) win->layout->flags &= ~(nk_flags)NK_WINDOW_ROM;
+    if (ret && !was_rom) win->layout->flags &= ~(nk_flags)NK_WINDOW_ROM;
     win->popup.type = NK_PANEL_TOOLTIP;
     ctx->current->layout->type = NK_PANEL_TOOLTIP;
     return ret;
