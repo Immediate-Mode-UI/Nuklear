@@ -165,7 +165,7 @@ nk_do_property(nk_flags *ws,
     left.h = font->height;
     left.w = left.h;
     left.x = property.x + style->border + style->padding.x;
-    left.y = property.y + style->border + property.h/2.0f - left.h/2;
+    left.y = property.y + property.h/2.0f - left.h/2;
 
     /* text label */
     if (name && name[0] != '#') {
@@ -181,7 +181,7 @@ nk_do_property(nk_flags *ws,
     right.y = left.y;
     right.w = left.w;
     right.h = left.h;
-    right.x = property.x + property.w - (right.w + style->padding.x);
+    right.x = property.x + property.w - (right.w + style->border + style->padding.x);
 
     /* edit */
     if (*state == NK_PROPERTY_EDIT) {
