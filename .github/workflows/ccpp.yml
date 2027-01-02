@@ -45,6 +45,8 @@ jobs:
       run: make -C demo/sdl3_renderer
     - name: build sdl_rawfb
       run: make -C demo/rawfb/sdl
+    - name: build sdl3_rawfb
+      run: make -C demo/rawfb/sdl3
     - name: build wayland_rawfb
       run: make -C demo/rawfb/wayland
     - name: build x11
