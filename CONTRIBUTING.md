@@ -7,7 +7,7 @@ in mind.
 
 Reviewing changes to `src/*` and `nuklear.h`:
 
-* Ensure C89 compatibility.
+* Ensure C99 compatibility.
 * The code should work for several backends to an acceptable degree.
 * Check no other parts of `nuklear.h` are related to the PR and thus nothing is missing.
 * Recommend simple optimizations.
@@ -33,3 +33,19 @@ Reviewing changes to `demo/*`, `example/*` and other files in the repo:
 * Version shouldn't be bumped for these changes.
 * Changes that improves code to be more inline with `nuklear.h` are ofc always welcome.
 
+## LLM policy
+
+AI and LLM tools are welcome to assist with your contributions, but they should
+not be the sole author. There must be a human in the loop who understands and
+takes responsibility for what is submitted.
+
+- **Understand your changes:** Do not let an LLM loose on the codebase and open
+  a PR with unreviewed output. You should be able to explain how your code works
+  and answer reviewer questions.
+- **Self-review before submitting:** Review and test your own code (including
+  C99 compatibility), commit messages, and documentation before
+  requesting a review.
+- **Use your own words:** Issue reports and PR descriptions should be written in
+  your own words—not pasted verbatim from an LLM.
+- **Low-effort submissions:** Purely AI-generated "slop" issues or pull requests
+  may be closed without review.
