@@ -7081,7 +7081,13 @@ nk_strtoi(const char *str, char **endptr)
         p++;
     }
     while (*p && *p >= '0' && *p <= '9') {
-        value = value * 10 + (int) (*p - '0');
+        int digit = (int)(*p - '0');
+        if (value > (NK_SINT_MAX - digit) / 10) {
+            NK_ASSERT(0);
+            value = NK_SINT_MAX;
+            break;
+        }
+        value = value * 10 + digit;
         p++;
     }
     if (endptr)
